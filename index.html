@@ -7,35 +7,44 @@
   <link rel="icon" type="image/png" href="sureplug-logo.png" />
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f3effa;
       --surface: #ffffff;
-      --surface-2: #eef2f6;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #0f172a;
-      --accent: #10b981;
+      --surface-2: #e9e2f5;
+      --text: #374151;
+      --muted: #6b7280;
+      --border: #d8d0e8;
+      --primary: #8b5cf6;
+      --accent: #34d399;
       --accent-soft: #d1fae5;
-      --warn: #f59e0b;
-      --warn-soft: #fef3c7;
+      --accent-text: #065f46;
+      --purple-soft: #ede9fe;
+      --purple-text: #5b21b6;
+      --warn: #6b7280;
+      --warn-soft: #f3f4f6;
       --danger: #ef4444;
       --danger-soft: #fee2e2;
       --radius: 16px;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --shadow: 0 8px 24px rgba(107, 114, 128, 0.1);
       --transition: 0.22s ease;
     }
 
     [data-theme="dark"] {
-      --bg: #0b1120;
-      --surface: #131c31;
-      --surface-2: #1c2842;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #263452;
-      --primary: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.16);
-      --warn-soft: rgba(245, 158, 11, 0.16);
-      --danger-soft: rgba(239, 68, 68, 0.16);
+      --bg: #1e1b2e;
+      --surface: #28243d;
+      --surface-2: #342f4f;
+      --text: #f3f4f6;
+      --muted: #b8b3cc;
+      --border: #433d63;
+      --primary: #a78bfa;
+      --accent: #6ee7b7;
+      --accent-soft: rgba(110, 231, 183, 0.18);
+      --accent-text: #a7f3d0;
+      --purple-soft: rgba(167, 139, 250, 0.2);
+      --purple-text: #ddd6fe;
+      --warn: #9ca3af;
+      --warn-soft: rgba(156, 163, 175, 0.18);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
       --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
@@ -53,8 +62,6 @@
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; }
-    .brand svg { width: 32px; height: 32px; }
-    .brand span { color: var(--accent); }
     .header-actions { display: flex; align-items: center; gap: 8px; }
 
     button, .btn {
@@ -63,8 +70,8 @@
     }
     button:active { transform: scale(0.97); }
     .btn-ghost { background: var(--surface-2); color: var(--text); }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-primary { background: var(--accent); color: #064e3b; }
+    .btn-danger { background: var(--danger); color: #ffffff; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
 
     /* Tabs */
@@ -78,8 +85,8 @@
       display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .tab-btn.active {
-      background: var(--accent); color: #fff; border-color: var(--accent);
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+      background: var(--purple-soft); color: var(--purple-text); border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.18);
     }
     .dot {
       width: 8px; height: 8px; background: var(--danger); border-radius: 50%;
@@ -98,7 +105,7 @@
       border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px;
     }
     .hero { text-align: center; padding: 26px 18px; }
-    .hero h1 { font-size: 1.65rem; margin-bottom: 6px; }
+    .hero h1 { font-size: 1.65rem; margin-bottom: 6px; color: var(--purple-text); }
     .hero p { color: var(--muted); font-size: 0.96rem; margin-bottom: 18px; }
 
     /* Search Bar */
@@ -107,7 +114,7 @@
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 10px; padding: 11px 12px; font-size: 0.95rem; outline: none;
     }
-    select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+    select:focus, input:focus, textarea:focus { border-color: var(--primary); }
     .search-row input { flex: 1; min-width: 200px; }
 
     /* Chips */
@@ -116,15 +123,15 @@
       padding: 7px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
       background: var(--surface-2); color: var(--muted); border: 1px solid transparent;
     }
-    .chip.active { background: var(--text); color: var(--surface); }
+    .chip.active { background: var(--purple-soft); color: var(--purple-text); border-color: var(--primary); }
 
     /* Badges */
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
     }
-    .badge.safe { background: var(--accent-soft); color: #059669; }
-    .badge.warn { background: var(--warn-soft); color: #b45309; }
+    .badge.safe { background: var(--accent-soft); color: var(--accent-text); }
+    .badge.warn { background: var(--warn-soft); color: var(--muted); }
     .badge.scam { background: var(--danger-soft); color: #b91c1c; }
 
     /* Result Card */
@@ -139,15 +146,15 @@
       background: var(--surface-2); display: flex; align-items: center; justify-content: center;
       font-size: 2.5rem; margin-bottom: 10px;
     }
-    .price { font-weight: 800; font-size: 1.05rem; color: var(--accent); margin: 4px 0; }
+    .price { font-weight: 800; font-size: 1.05rem; color: var(--accent-text); margin: 4px 0; }
 
     /* Chat */
     .chat-box { height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
     .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; }
-    .msg.in { background: var(--surface-2); align-self: flex-start; }
-    .msg.out { background: var(--accent); color: #fff; align-self: flex-end; }
+    .msg.in { background: var(--surface-2); color: var(--text); align-self: flex-start; }
+    .msg.out { background: var(--accent-soft); color: var(--accent-text); align-self: flex-end; }
     .chat-banner {
-      background: var(--warn-soft); color: #92400e; padding: 9px 12px;
+      background: var(--purple-soft); color: var(--purple-text); padding: 9px 12px;
       border-radius: 10px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px;
     }
     .chat-input { display: flex; gap: 8px; margin-top: 10px; }
@@ -164,7 +171,7 @@
 
     /* Modal */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      position: fixed; inset: 0; background: rgba(55, 65, 81, 0.5);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
     }
     .modal-bg.open { display: flex; }
@@ -173,7 +180,7 @@
       width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
       animation: fadeIn 0.2s ease;
     }
-    .modal h2 { margin-bottom: 6px; }
+    .modal h2 { margin-bottom: 6px; color: var(--purple-text); }
     .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
     .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 0.85rem; font-weight: 600; }
@@ -186,7 +193,7 @@
     /* Toast */
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: var(--text); color: var(--surface); padding: 10px 18px;
+      background: var(--purple-text); color: #ffffff; padding: 10px 18px;
       border-radius: 999px; font-size: 0.88rem; font-weight: 600;
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 200;
     }
@@ -198,10 +205,7 @@
   <header>
     <div class="nav-wrap">
       <div class="brand">
-      <div class="brand">
-  <img src="sureplug-logo.png" alt="SurePlug Logo" style="height: 42px; width: auto; border-radius: 6px; object-fit: contain; background: #ffffff; padding: 3px 6px;" />
-</div>
-        <div>Sure<span>Plug</span></div>
+        <img src="sureplug-logo.png" alt="SurePlug Logo" style="height: 42px; width: auto; border-radius: 6px; object-fit: contain; background: #ffffff; padding: 3px 6px;" />
       </div>
       <div class="header-actions">
         <button class="btn-ghost" id="themeToggle" title="Switch Dark/Light Mode">🌙</button>
