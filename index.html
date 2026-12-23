@@ -51,7 +51,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); transition: background var(--transition), color var(--transition); min-height: 100vh; padding-bottom: 48px; }
 
-    /* Header */
     header {
       position: sticky; top: 0; z-index: 50;
       background: var(--surface); border-bottom: 1px solid var(--border);
@@ -74,7 +73,6 @@
     .btn-danger { background: var(--danger); color: #ffffff; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
 
-    /* Tabs */
     .tabs {
       max-width: 960px; margin: 16px auto 0; padding: 0 16px;
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
@@ -94,7 +92,6 @@
     }
     @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.6; } }
 
-    /* Layout */
     main { max-width: 960px; margin: 16px auto; padding: 0 16px; }
     .view { display: none; animation: fadeIn 0.25s ease; }
     .view.active { display: block; }
@@ -108,7 +105,6 @@
     .hero h1 { font-size: 1.65rem; margin-bottom: 6px; color: var(--purple-text); }
     .hero p { color: var(--muted); font-size: 0.96rem; margin-bottom: 18px; }
 
-    /* Search Bar */
     .search-row { display: flex; gap: 8px; max-width: 680px; margin: 0 auto 14px; flex-wrap: wrap; }
     select, input, textarea {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
@@ -117,7 +113,6 @@
     select:focus, input:focus, textarea:focus { border-color: var(--primary); }
     .search-row input { flex: 1; min-width: 200px; }
 
-    /* Chips */
     .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     .chip {
       padding: 7px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
@@ -125,7 +120,6 @@
     }
     .chip.active { background: var(--purple-soft); color: var(--purple-text); border-color: var(--primary); }
 
-    /* Badges */
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
@@ -134,12 +128,10 @@
     .badge.warn { background: var(--warn-soft); color: var(--muted); }
     .badge.scam { background: var(--danger-soft); color: #b91c1c; }
 
-    /* Result Card */
     .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
     .result-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
     .result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
-    /* Market Grid */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
     .product-img {
       width: 100%; height: 150px; object-fit: cover; border-radius: 12px;
@@ -148,11 +140,11 @@
     }
     .price { font-weight: 800; font-size: 1.05rem; color: var(--accent-text); margin: 4px 0; }
 
-    /* Chat */
     .chat-box { height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
     .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; }
     .msg.in { background: var(--surface-2); color: var(--text); align-self: flex-start; }
     .msg.out { background: var(--accent-soft); color: var(--accent-text); align-self: flex-end; }
+    .msg-sender { font-size: 0.72rem; font-weight: 700; opacity: 0.7; margin-bottom: 2px; }
     .chat-banner {
       background: var(--purple-soft); color: var(--purple-text); padding: 9px 12px;
       border-radius: 10px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px;
@@ -160,7 +152,6 @@
     .chat-input { display: flex; gap: 8px; margin-top: 10px; }
     .chat-input input { flex: 1; }
 
-    /* Alerts */
     .alert-item {
       display: flex; align-items: flex-start; gap: 12px;
       padding: 12px 0; border-bottom: 1px solid var(--border);
@@ -169,7 +160,6 @@
     .alert-icon { font-size: 1.3rem; }
     .alert-time { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 
-    /* Modal */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(55, 65, 81, 0.5);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
@@ -190,7 +180,6 @@
     }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 
-    /* Toast */
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
       background: var(--purple-text); color: #ffffff; padding: 10px 18px;
@@ -239,15 +228,18 @@
           <input type="text" id="searchInput" placeholder="Phone, email, name, or account..." />
           <button class="btn-primary" id="searchBtn">Check Now</button>
         </div>
-        <div class="chips">
+        <div class="chips" style="margin-bottom: 12px;">
           <button class="chip active" data-filter="all">All</button>
           <button class="chip" data-filter="safe">✅ Safe</button>
           <button class="chip" data-filter="warn">⚠️ Be Careful</button>
           <button class="chip" data-filter="scam">🚨 Scam Alert</button>
         </div>
+        <button class="btn-outline" id="openReportBtn">+ Add / Report a Business or Number</button>
       </div>
 
-      <div id="resultsList"></div>
+      <div id="resultsList">
+        <div class="card" style="text-align:center;color:var(--muted);">Loading live records...</div>
+      </div>
     </section>
 
     <!-- 2. MARKET TAB -->
@@ -266,9 +258,7 @@
     <section id="view-chat" class="view">
       <div class="card">
         <div class="chat-banner">🛡️ Safety Tip: Always check a seller's SurePlug badge before sending money.</div>
-        <div class="chat-box" id="chatBox">
-          <div class="msg in">Hi! Welcome to SurePlug Safe Chat. How can I help you today?</div>
-        </div>
+        <div class="chat-box" id="chatBox"></div>
         <div class="chat-input">
           <input type="text" id="chatInput" placeholder="Type a message..." />
           <button class="btn-primary" id="sendChatBtn">Send</button>
@@ -279,11 +269,47 @@
     <!-- 4. ALERTS TAB -->
     <section id="view-alerts" class="view">
       <div class="card">
-        <h3 style="margin-bottom:8px;">Your Live Alerts</h3>
+        <h3 style="margin-bottom:8px;">Live Community Alerts</h3>
         <div id="alertsList"></div>
       </div>
     </section>
   </main>
+
+  <!-- Add / Report Modal -->
+  <div class="modal-bg" id="reportModal">
+    <div class="modal">
+      <h2>Add or Report Someone</h2>
+      <p>Help everyone check before they pay. This saves live to the database.</p>
+      <div class="field">
+        <label>Name or Business Name</label>
+        <input type="text" id="repName" placeholder="e.g., Ada Styles" />
+      </div>
+      <div class="field">
+        <label>Phone Number</label>
+        <input type="text" id="repPhone" placeholder="e.g., +234 803 000 0000" />
+      </div>
+      <div class="field">
+        <label>Email or Account Details</label>
+        <input type="text" id="repAccount" placeholder="e.g., OPay 8030000000" />
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="repStatus">
+          <option value="safe">✅ Safe — Real Plug</option>
+          <option value="warn">⚠️ Be Careful / New</option>
+          <option value="scam">🚨 Scam Alert</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Short Note</label>
+        <textarea id="repNote" rows="3" placeholder="Tell others what happened..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closeReportBtn">Cancel</button>
+        <button class="btn-primary" id="submitReportBtn">Save Record</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Real-Face Verification Modal -->
   <div class="modal-bg" id="verifyModal">
@@ -342,31 +368,38 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>
-    // Sample starter data (later replaced with Firebase/Supabase)
-    let directory = [
-      { id: 1, name: "Big-Wosh Laundry Hub", phone: "+234 803 123 4567", email: "hello@bigwosh.ng", account: "OPay • 8031234567", status: "safe", vouches: 142, flags: 0, note: "Verified garment care & express pickup in Ibagwa, Enugu." },
-      { id: 2, name: "QuickSneaks Accra", phone: "+233 24 555 8899", email: "sales@quicksneaks.gh", account: "MTN MoMo • 0245558899", status: "warn", vouches: 2, flags: 1, note: "New account — not enough checks yet. Confirm delivery before paying." },
-      { id: 3, name: "Fake Loan Alerts Ltd", phone: "+254 712 000 999", email: "fastcash@fake.biz", account: "Unknown • 900112233", status: "scam", vouches: 0, flags: 18, note: "Danger! Reported 18 times for collecting fees and blocking buyers." }
-    ];
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot,
+      query, orderBy, doc, updateDoc, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-    let marketItems = [
-      { id: 101, seller: "Big-Wosh Laundry Hub", title: "Same-Day Wash, Iron & Pickup", price: "From ₦2,500", desc: "Fast, spotless garment care with free pickup & delivery.", emoji: "🧺", vouches: 38, flags: 0 },
-      { id: 102, seller: "TechFix Nairobi", title: "Phone Screen Replacement", price: "KSh 3,500", desc: "Original screens with 30-day warranty.", emoji: "📱", vouches: 19, flags: 0 }
-    ];
+    const firebaseConfig = {
+      apiKey: "AIzaSyDwQysL921NhTCssCbKwV5hvL80Qd9-ZGg",
+      authDomain: "sureplug-001.firebaseapp.com",
+      projectId: "sureplug-001",
+      storageBucket: "sureplug-001.firebasestorage.app",
+      messagingSenderId: "7933626874",
+      appId: "1:7933626874:web:bd48161e13642356c6fc43"
+    };
 
-    let alerts = [
-      { icon: "👀", text: "3 people searched your number today.", time: "2 mins ago" },
-      { icon: "⭐", text: "Someone gave your business a green Vouch!", time: "1 hour ago" },
-      { icon: "🚨", text: "New scam warning trending in your area: Fake bank transfer alerts.", time: "Today" }
-    ];
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
+    let currentUser = localStorage.getItem("sureplug_user") || "";
     let currentFilter = "all";
+    let directory = [];
+    let marketItems = [];
+
+    if (currentUser) {
+      document.getElementById("openVerifyBtn").textContent = "✅ " + currentUser;
+    }
 
     const toast = (msg) => {
       const t = document.getElementById("toast");
       t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2400);
+      setTimeout(() => t.classList.remove("show"), 2500);
     };
 
     // Theme toggle
@@ -396,17 +429,25 @@
       });
     });
 
+    // LIVE: Directory
+    onSnapshot(query(collection(db, "directory"), orderBy("createdAt", "desc")), (snap) => {
+      directory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderResults();
+    }, () => {
+      document.getElementById("resultsList").innerHTML = `<div class="card" style="text-align:center;color:var(--danger);">Firestore is not enabled yet. Turn on Firestore Database (Start in test mode) in Firebase Console.</div>`;
+    });
+
     function renderResults() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const box = document.getElementById("resultsList");
       const filtered = directory.filter(item => {
         const matchFilter = currentFilter === "all" || item.status === currentFilter;
-        const matchQuery = !q || [item.name, item.phone, item.email, item.account].join(" ").toLowerCase().includes(q);
+        const matchQuery = !q || [item.name, item.phone, item.account, item.note].join(" ").toLowerCase().includes(q);
         return matchFilter && matchQuery;
       });
 
       if (!filtered.length) {
-        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No record found yet. Be careful and check before you pay!</div>`;
+        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No record yet. Click "+ Add / Report a Business or Number" to add the first one!</div>`;
         return;
       }
 
@@ -416,115 +457,163 @@
           <div class="card">
             <div class="result-head">
               <div>
-                <h3>${item.name}</h3>
-                <div class="result-meta">${item.phone} • ${item.email} • ${item.account}</div>
+                <h3>${item.name || "Unnamed"}</h3>
+                <div class="result-meta">${item.phone || ""} ${item.account ? "• " + item.account : ""}</div>
               </div>
-              <span class="badge ${item.status}">${badgeText}</span>
+              <span class="badge ${item.status || "warn"}">${badgeText}</span>
             </div>
-            <p style="font-size:0.92rem;">${item.note}</p>
+            <p style="font-size:0.92rem;">${item.note || ""}</p>
             <div class="result-actions">
-              <button class="btn-outline" onclick="voteDir(${item.id}, 'vouch')">👍 Vouch (${item.vouches})</button>
-              <button class="btn-outline" onclick="voteDir(${item.id}, 'flag')">🚩 Warn (${item.flags})</button>
-              <button class="btn-ghost" onclick="openChatWith('${item.name}')">💬 Chat</button>
+              <button class="btn-outline" onclick="voteDir('${item.id}', 'vouch')">👍 Vouch (${item.vouches || 0})</button>
+              <button class="btn-outline" onclick="voteDir('${item.id}', 'flag')">🚩 Warn (${item.flags || 0})</button>
+              <button class="btn-ghost" onclick="openChatWith('${(item.name || "Seller").replace(/'/g, "")}')">💬 Chat</button>
             </div>
           </div>`;
       }).join("");
     }
 
-    window.voteDir = (id, type) => {
-      const item = directory.find(x => x.id === id);
-      if (!item) return;
-      if (type === "vouch") { item.vouches++; toast("You vouched for " + item.name); }
-      else { item.flags++; toast("Warning added for " + item.name); }
-      renderResults();
+    window.voteDir = async (id, type) => {
+      try {
+        await updateDoc(doc(db, "directory", id), type === "vouch" ? { vouches: increment(1) } : { flags: increment(1) });
+        toast(type === "vouch" ? "Vouch saved live!" : "Warning saved live!");
+      } catch (e) { toast("Could not save vote."); }
     };
 
     window.openChatWith = (name) => {
       document.querySelector('[data-tab="chat"]').click();
-      document.getElementById("chatBox").innerHTML += `<div class="msg in">You are now chatting with <strong>${name}</strong>.</div>`;
+      document.getElementById("chatInput").value = `@${name} `;
+      document.getElementById("chatInput").focus();
     };
 
+    // LIVE: Market
+    onSnapshot(query(collection(db, "market"), orderBy("createdAt", "desc")), (snap) => {
+      marketItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderMarket();
+    });
+
     function renderMarket() {
-      document.getElementById("marketGrid").innerHTML = marketItems.map(m => `
+      const grid = document.getElementById("marketGrid");
+      if (!marketItems.length) {
+        grid.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No market posts yet. Be the first to post what you sell!</div>`;
+        return;
+      }
+      grid.innerHTML = marketItems.map(m => `
         <div class="card">
-          <div class="product-img">${m.emoji}</div>
+          <div class="product-img">${m.emoji || "📦"}</div>
           <span class="badge safe">✅ Face Verified</span>
           <h4 style="margin-top:8px;">${m.title}</h4>
           <div class="price">${m.price}</div>
-          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">${m.desc}</p>
+          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">${m.desc || ""}</p>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn-outline" onclick="voteMarket(${m.id},'vouch')">👍 ${m.vouches}</button>
-            <button class="btn-outline" onclick="voteMarket(${m.id},'flag')">🚩 ${m.flags}</button>
-            <button class="btn-primary" onclick="openChatWith('${m.seller}')">Chat</button>
+            <button class="btn-outline" onclick="voteMarket('${m.id}','vouch')">👍 ${m.vouches || 0}</button>
+            <button class="btn-outline" onclick="voteMarket('${m.id}','flag')">🚩 ${m.flags || 0}</button>
+            <button class="btn-primary" onclick="openChatWith('${(m.seller || "Seller").replace(/'/g, "")}')">Chat</button>
           </div>
         </div>`).join("");
     }
 
-    window.voteMarket = (id, type) => {
-      const m = marketItems.find(x => x.id === id);
-      if (!m) return;
-      if (type === "vouch") m.vouches++; else m.flags++;
-      renderMarket();
-      toast(type === "vouch" ? "Vouch added!" : "Flag recorded.");
+    window.voteMarket = async (id, type) => {
+      try {
+        await updateDoc(doc(db, "market", id), type === "vouch" ? { vouches: increment(1) } : { flags: increment(1) });
+        toast(type === "vouch" ? "Vouch saved!" : "Flag saved!");
+      } catch (e) { toast("Could not save vote."); }
     };
 
-    function renderAlerts() {
-      document.getElementById("alertsList").innerHTML = alerts.map(a => `
-        <div class="alert-item">
-          <div class="alert-icon">${a.icon}</div>
-          <div>
-            <div style="font-size:0.92rem;">${a.text}</div>
-            <div class="alert-time">${a.time}</div>
-          </div>
-        </div>`).join("");
-    }
+    // LIVE: Chat
+    onSnapshot(query(collection(db, "messages"), orderBy("createdAt", "asc")), (snap) => {
+      const box = document.getElementById("chatBox");
+      if (snap.empty) {
+        box.innerHTML = `<div class="msg in">Welcome to SurePlug Live Chat! Send the first message below.</div>`;
+        return;
+      }
+      box.innerHTML = snap.docs.map(d => {
+        const m = d.data();
+        const isMe = currentUser && m.sender === currentUser;
+        return `<div class="msg ${isMe ? "out" : "in"}"><div class="msg-sender">${m.sender || "Guest"}</div>${m.text}</div>`;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    });
+
+    document.getElementById("sendChatBtn").addEventListener("click", async () => {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      await addDoc(collection(db, "messages"), {
+        sender: currentUser || "Guest",
+        text,
+        createdAt: serverTimestamp()
+      });
+    });
+
+    // LIVE: Alerts
+    onSnapshot(query(collection(db, "alerts"), orderBy("createdAt", "desc")), (snap) => {
+      const list = document.getElementById("alertsList");
+      if (snap.empty) {
+        list.innerHTML = `<div class="alert-item"><div class="alert-icon">🔔</div><div><div style="font-size:0.92rem;">No live alerts yet. New reports and verifications will show here automatically.</div></div></div>`;
+        return;
+      }
+      list.innerHTML = snap.docs.map(d => {
+        const a = d.data();
+        return `<div class="alert-item"><div class="alert-icon">${a.icon || "🔔"}</div><div><div style="font-size:0.92rem;">${a.text}</div><div class="alert-time">${a.time || "Live"}</div></div></div>`;
+      }).join("");
+    });
 
     document.getElementById("searchBtn").addEventListener("click", renderResults);
     document.getElementById("searchInput").addEventListener("input", renderResults);
 
-    // Chat send
-    document.getElementById("sendChatBtn").addEventListener("click", () => {
-      const input = document.getElementById("chatInput");
-      if (!input.value.trim()) return;
-      const box = document.getElementById("chatBox");
-      box.innerHTML += `<div class="msg out">${input.value}</div>`;
-      input.value = "";
-      box.scrollTop = box.scrollHeight;
-    });
-
     // Modals
+    const reportModal = document.getElementById("reportModal");
     const verifyModal = document.getElementById("verifyModal");
     const postModal = document.getElementById("postModal");
+
+    document.getElementById("openReportBtn").onclick = () => reportModal.classList.add("open");
+    document.getElementById("closeReportBtn").onclick = () => reportModal.classList.remove("open");
     document.getElementById("openVerifyBtn").onclick = () => verifyModal.classList.add("open");
     document.getElementById("closeVerifyBtn").onclick = () => verifyModal.classList.remove("open");
     document.getElementById("openPostBtn").onclick = () => postModal.classList.add("open");
     document.getElementById("closePostBtn").onclick = () => postModal.classList.remove("open");
 
-    document.getElementById("submitVerifyBtn").onclick = () => {
+    // Save Report to Firestore
+    document.getElementById("submitReportBtn").onclick = async () => {
+      const name = document.getElementById("repName").value.trim();
+      const phone = document.getElementById("repPhone").value.trim();
+      const account = document.getElementById("repAccount").value.trim();
+      const status = document.getElementById("repStatus").value;
+      const note = document.getElementById("repNote").value.trim();
+      if (!name || !phone) return toast("Enter a name and phone number.");
+      await addDoc(collection(db, "directory"), { name, phone, account, status, note, vouches: status === "safe" ? 1 : 0, flags: status === "scam" ? 1 : 0, createdAt: serverTimestamp() });
+      await addDoc(collection(db, "alerts"), { icon: status === "scam" ? "🚨" : "✅", text: `New ${status === "scam" ? "scam alert" : "record"} added: ${name}`, time: "Just now", createdAt: serverTimestamp() });
+      reportModal.classList.remove("open");
+      toast("Saved live to SurePlug!");
+    };
+
+    // Save Verification to Firestore
+    document.getElementById("submitVerifyBtn").onclick = async () => {
       if (!document.getElementById("agreeRule").checked) return toast("Please accept the accountability rule.");
-      const name = document.getElementById("regName").value.trim() || "New Member";
+      const name = document.getElementById("regName").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      if (!name) return toast("Enter your full or business name.");
+      currentUser = name;
+      localStorage.setItem("sureplug_user", name);
+      await addDoc(collection(db, "users"), { name, phone, verified: true, agreedToRule: true, createdAt: serverTimestamp() });
+      await addDoc(collection(db, "alerts"), { icon: "✅", text: `${name} completed Real-Face Verification.`, time: "Just now", createdAt: serverTimestamp() });
       verifyModal.classList.remove("open");
       document.getElementById("openVerifyBtn").textContent = "✅ " + name;
-      alerts.unshift({ icon: "✅", text: "Your real-face verification is active.", time: "Just now" });
-      renderAlerts();
       toast("Welcome to SurePlug, " + name + "!");
     };
 
-    document.getElementById("submitPostBtn").onclick = () => {
+    // Save Market Post to Firestore
+    document.getElementById("submitPostBtn").onclick = async () => {
       const title = document.getElementById("postTitle").value.trim();
       const price = document.getElementById("postPrice").value.trim();
       const desc = document.getElementById("postDesc").value.trim();
       if (!title || !price) return toast("Enter item name and price.");
-      marketItems.unshift({ id: Date.now(), seller: "Verified Seller", title, price, desc: desc || "Available now.", emoji: "📦", vouches: 0, flags: 0 });
+      await addDoc(collection(db, "market"), { seller: currentUser || "Verified Seller", title, price, desc: desc || "Available now.", emoji: "📦", vouches: 0, flags: 0, createdAt: serverTimestamp() });
+      await addDoc(collection(db, "alerts"), { icon: "🛍️", text: `New Market item posted: ${title} (${price})`, time: "Just now", createdAt: serverTimestamp() });
       postModal.classList.remove("open");
-      renderMarket();
-      toast("Posted to Market!");
+      toast("Posted live to Market!");
     };
-
-    // Initial render
-    renderResults();
-    renderMarket();
-    renderAlerts();
   </script>
 </body>
 </html>
