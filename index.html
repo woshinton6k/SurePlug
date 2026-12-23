@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SurePlug — Check Before You Pay</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --accent: #10b981;
+      --accent-soft: #d1fae5;
+      --warn: #f59e0b;
+      --warn-soft: #fef3c7;
+      --danger: #ef4444;
+      --danger-soft: #fee2e2;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --transition: 0.22s ease;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263452;
+      --primary: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); transition: background var(--transition), color var(--transition); min-height: 100vh; padding-bottom: 48px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .nav-wrap {
+      max-width: 960px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; }
+    .brand svg { width: 32px; height: 32px; }
+    .brand span { color: var(--accent); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    button, .btn {
+      cursor: pointer; border: none; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
+      padding: 9px 14px; transition: transform 0.12s ease, opacity var(--transition), background var(--transition);
+    }
+    button:active { transform: scale(0.97); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    /* Tabs */
+    .tabs {
+      max-width: 960px; margin: 16px auto 0; padding: 0 16px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    }
+    .tab-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      padding: 11px 8px; border-radius: 12px; font-size: 0.9rem; position: relative;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .tab-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+    .dot {
+      width: 8px; height: 8px; background: var(--danger); border-radius: 50%;
+      position: absolute; top: 8px; right: 10px; animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.6; } }
+
+    /* Layout */
+    main { max-width: 960px; margin: 16px auto; padding: 0 16px; }
+    .view { display: none; animation: fadeIn 0.25s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px;
+    }
+    .hero { text-align: center; padding: 26px 18px; }
+    .hero h1 { font-size: 1.65rem; margin-bottom: 6px; }
+    .hero p { color: var(--muted); font-size: 0.96rem; margin-bottom: 18px; }
+
+    /* Search Bar */
+    .search-row { display: flex; gap: 8px; max-width: 680px; margin: 0 auto 14px; flex-wrap: wrap; }
+    select, input, textarea {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; font-size: 0.95rem; outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+    .search-row input { flex: 1; min-width: 200px; }
+
+    /* Chips */
+    .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .chip {
+      padding: 7px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      background: var(--surface-2); color: var(--muted); border: 1px solid transparent;
+    }
+    .chip.active { background: var(--text); color: var(--surface); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+    }
+    .badge.safe { background: var(--accent-soft); color: #059669; }
+    .badge.warn { background: var(--warn-soft); color: #b45309; }
+    .badge.scam { background: var(--danger-soft); color: #b91c1c; }
+
+    /* Result Card */
+    .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .result-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    .result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    /* Market Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .product-img {
+      width: 100%; height: 150px; object-fit: cover; border-radius: 12px;
+      background: var(--surface-2); display: flex; align-items: center; justify-content: center;
+      font-size: 2.5rem; margin-bottom: 10px;
+    }
+    .price { font-weight: 800; font-size: 1.05rem; color: var(--accent); margin: 4px 0; }
+
+    /* Chat */
+    .chat-box { height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
+    .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; }
+    .msg.in { background: var(--surface-2); align-self: flex-start; }
+    .msg.out { background: var(--accent); color: #fff; align-self: flex-end; }
+    .chat-banner {
+      background: var(--warn-soft); color: #92400e; padding: 9px 12px;
+      border-radius: 10px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px;
+    }
+    .chat-input { display: flex; gap: 8px; margin-top: 10px; }
+    .chat-input input { flex: 1; }
+
+    /* Alerts */
+    .alert-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .alert-item:last-child { border-bottom: none; }
+    .alert-icon { font-size: 1.3rem; }
+    .alert-time { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius); padding: 22px;
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+      animation: fadeIn 0.2s ease;
+    }
+    .modal h2 { margin-bottom: 6px; }
+    .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
+    .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.85rem; font-weight: 600; }
+    .rule-box {
+      background: var(--danger-soft); color: #991b1b; padding: 10px 12px;
+      border-radius: 10px; font-size: 0.82rem; margin: 10px 0 14px; line-height: 1.4;
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: var(--surface); padding: 10px 18px;
+      border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" fill="none">
+          <path d="M18 3L5 8.5v9.5c0 8.2 5.6 13.7 13 15 7.4-1.3 13-6.8 13-15V8.5L18 3z" fill="#10b981"/>
+          <path d="M13 18.5l3.5 3.5L23.5 14" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>Sure<span>Plug</span></div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-ghost" id="themeToggle" title="Switch Dark/Light Mode">🌙</button>
+        <button class="btn-primary" id="openVerifyBtn">Verify Face / Join</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="check">🔍 Check</button>
+    <button class="tab-btn" data-tab="market">🛍️ Market</button>
+    <button class="tab-btn" data-tab="chat">💬 Chat</button>
+    <button class="tab-btn" data-tab="alerts">🔔 Alerts <span class="dot"></span></button>
+  </nav>
+
+  <main>
+    <!-- 1. CHECK TAB -->
+    <section id="view-check" class="view active">
+      <div class="card hero">
+        <h1>Check Before You Pay</h1>
+        <p>Search any phone number, email, name, or bank account to see if they are real or a scam.</p>
+        <div class="search-row">
+          <select id="countryCode">
+            <option value="+234">🇳🇬 +234</option>
+            <option value="+233">🇬🇭 +233</option>
+            <option value="+254">🇰🇪 +254</option>
+            <option value="+27">🇿🇦 +27</option>
+            <option value="+44">🇬🇧 +44</option>
+            <option value="+1">🇺🇸 +1</option>
+          </select>
+          <input type="text" id="searchInput" placeholder="Phone, email, name, or account..." />
+          <button class="btn-primary" id="searchBtn">Check Now</button>
+        </div>
+        <div class="chips">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="safe">✅ Safe</button>
+          <button class="chip" data-filter="warn">⚠️ Be Careful</button>
+          <button class="chip" data-filter="scam">🚨 Scam Alert</button>
+        </div>
+      </div>
+
+      <div id="resultsList"></div>
+    </section>
+
+    <!-- 2. MARKET TAB -->
+    <section id="view-market" class="view">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3>Verified Market</h3>
+          <p style="font-size:0.86rem; color:var(--muted);">Buy directly from real-face verified sellers.</p>
+        </div>
+        <button class="btn-primary" id="openPostBtn">+ Post What You Sell</button>
+      </div>
+      <div class="grid" id="marketGrid"></div>
+    </section>
+
+    <!-- 3. CHAT TAB -->
+    <section id="view-chat" class="view">
+      <div class="card">
+        <div class="chat-banner">🛡️ Safety Tip: Always check a seller's SurePlug badge before sending money.</div>
+        <div class="chat-box" id="chatBox">
+          <div class="msg in">Hi! Welcome to SurePlug Safe Chat. How can I help you today?</div>
+        </div>
+        <div class="chat-input">
+          <input type="text" id="chatInput" placeholder="Type a message..." />
+          <button class="btn-primary" id="sendChatBtn">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ALERTS TAB -->
+    <section id="view-alerts" class="view">
+      <div class="card">
+        <h3 style="margin-bottom:8px;">Your Live Alerts</h3>
+        <div id="alertsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Real-Face Verification Modal -->
+  <div class="modal-bg" id="verifyModal">
+    <div class="modal">
+      <h2>Verify Your Real Face</h2>
+      <p>To keep SurePlug safe for everyone, sellers and reviewers must confirm they are real humans.</p>
+      <div class="field">
+        <label>Full Name / Business Name</label>
+        <input type="text" id="regName" placeholder="e.g., Ada Okafor" />
+      </div>
+      <div class="field">
+        <label>Phone Number</label>
+        <input type="text" id="regPhone" placeholder="e.g., +234 803 000 0000" />
+      </div>
+      <div class="field">
+        <label>Upload Live Selfie / Profile Photo</label>
+        <input type="file" id="regPhoto" accept="image/*" />
+      </div>
+      <div class="rule-box">
+        <strong>Public Accountability Rule:</strong> If proven fraud is reported against your account, SurePlug has the right to show your verified face and warning badge publicly to protect buyers.
+      </div>
+      <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.84rem; margin-bottom:12px;">
+        <input type="checkbox" id="agreeRule" />
+        <span>I agree to verify my real identity and accept the accountability rule.</span>
+      </label>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closeVerifyBtn">Cancel</button>
+        <button class="btn-primary" id="submitVerifyBtn">Complete Verification</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post Item Modal -->
+  <div class="modal-bg" id="postModal">
+    <div class="modal">
+      <h2>Post What You Sell</h2>
+      <p>Add a product or service to the verified SurePlug Market.</p>
+      <div class="field">
+        <label>Item / Service Name</label>
+        <input type="text" id="postTitle" placeholder="e.g., Express Laundry Service" />
+      </div>
+      <div class="field">
+        <label>Price (with currency)</label>
+        <input type="text" id="postPrice" placeholder="e.g., ₦5,000 or $15" />
+      </div>
+      <div class="field">
+        <label>Short Description</label>
+        <textarea id="postDesc" rows="3" placeholder="Tell buyers what they get..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closePostBtn">Cancel</button>
+        <button class="btn-primary" id="submitPostBtn">Publish Post</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Sample starter data (later replaced with Firebase/Supabase)
+    let directory = [
+      { id: 1, name: "Big-Wosh Laundry Hub", phone: "+234 803 123 4567", email: "hello@bigwosh.ng", account: "OPay • 8031234567", status: "safe", vouches: 142, flags: 0, note: "Verified garment care & express pickup in Ibagwa, Enugu." },
+      { id: 2, name: "QuickSneaks Accra", phone: "+233 24 555 8899", email: "sales@quicksneaks.gh", account: "MTN MoMo • 0245558899", status: "warn", vouches: 2, flags: 1, note: "New account — not enough checks yet. Confirm delivery before paying." },
+      { id: 3, name: "Fake Loan Alerts Ltd", phone: "+254 712 000 999", email: "fastcash@fake.biz", account: "Unknown • 900112233", status: "scam", vouches: 0, flags: 18, note: "Danger! Reported 18 times for collecting fees and blocking buyers." }
+    ];
+
+    let marketItems = [
+      { id: 101, seller: "Big-Wosh Laundry Hub", title: "Same-Day Wash, Iron & Pickup", price: "From ₦2,500", desc: "Fast, spotless garment care with free pickup & delivery.", emoji: "🧺", vouches: 38, flags: 0 },
+      { id: 102, seller: "TechFix Nairobi", title: "Phone Screen Replacement", price: "KSh 3,500", desc: "Original screens with 30-day warranty.", emoji: "📱", vouches: 19, flags: 0 }
+    ];
+
+    let alerts = [
+      { icon: "👀", text: "3 people searched your number today.", time: "2 mins ago" },
+      { icon: "⭐", text: "Someone gave your business a green Vouch!", time: "1 hour ago" },
+      { icon: "🚨", text: "New scam warning trending in your area: Fake bank transfer alerts.", time: "Today" }
+    ];
+
+    let currentFilter = "all";
+
+    const toast = (msg) => {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2400);
+    };
+
+    // Theme toggle
+    document.getElementById("themeToggle").addEventListener("click", (e) => {
+      const dark = document.body.getAttribute("data-theme") === "dark";
+      document.body.setAttribute("data-theme", dark ? "light" : "dark");
+      e.target.textContent = dark ? "🌙" : "☀️";
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Filter chips
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentFilter = chip.dataset.filter;
+        renderResults();
+      });
+    });
+
+    function renderResults() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const box = document.getElementById("resultsList");
+      const filtered = directory.filter(item => {
+        const matchFilter = currentFilter === "all" || item.status === currentFilter;
+        const matchQuery = !q || [item.name, item.phone, item.email, item.account].join(" ").toLowerCase().includes(q);
+        return matchFilter && matchQuery;
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No record found yet. Be careful and check before you pay!</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(item => {
+        const badgeText = item.status === "safe" ? "✅ Safe — Real Plug" : item.status === "warn" ? "⚠️ Be Careful" : "🚨 Scam Alert";
+        return `
+          <div class="card">
+            <div class="result-head">
+              <div>
+                <h3>${item.name}</h3>
+                <div class="result-meta">${item.phone} • ${item.email} • ${item.account}</div>
+              </div>
+              <span class="badge ${item.status}">${badgeText}</span>
+            </div>
+            <p style="font-size:0.92rem;">${item.note}</p>
+            <div class="result-actions">
+              <button class="btn-outline" onclick="voteDir(${item.id}, 'vouch')">👍 Vouch (${item.vouches})</button>
+              <button class="btn-outline" onclick="voteDir(${item.id}, 'flag')">🚩 Warn (${item.flags})</button>
+              <button class="btn-ghost" onclick="openChatWith('${item.name}')">💬 Chat</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    window.voteDir = (id, type) => {
+      const item = directory.find(x => x.id === id);
+      if (!item) return;
+      if (type === "vouch") { item.vouches++; toast("You vouched for " + item.name); }
+      else { item.flags++; toast("Warning added for " + item.name); }
+      renderResults();
+    };
+
+    window.openChatWith = (name) => {
+      document.querySelector('[data-tab="chat"]').click();
+      document.getElementById("chatBox").innerHTML += `<div class="msg in">You are now chatting with <strong>${name}</strong>.</div>`;
+    };
+
+    function renderMarket() {
+      document.getElementById("marketGrid").innerHTML = marketItems.map(m => `
+        <div class="card">
+          <div class="product-img">${m.emoji}</div>
+          <span class="badge safe">✅ Face Verified</span>
+          <h4 style="margin-top:8px;">${m.title}</h4>
+          <div class="price">${m.price}</div>
+          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">${m.desc}</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-outline" onclick="voteMarket(${m.id},'vouch')">👍 ${m.vouches}</button>
+            <button class="btn-outline" onclick="voteMarket(${m.id},'flag')">🚩 ${m.flags}</button>
+            <button class="btn-primary" onclick="openChatWith('${m.seller}')">Chat</button>
+          </div>
+        </div>`).join("");
+    }
+
+    window.voteMarket = (id, type) => {
+      const m = marketItems.find(x => x.id === id);
+      if (!m) return;
+      if (type === "vouch") m.vouches++; else m.flags++;
+      renderMarket();
+      toast(type === "vouch" ? "Vouch added!" : "Flag recorded.");
+    };
+
+    function renderAlerts() {
+      document.getElementById("alertsList").innerHTML = alerts.map(a => `
+        <div class="alert-item">
+          <div class="alert-icon">${a.icon}</div>
+          <div>
+            <div style="font-size:0.92rem;">${a.text}</div>
+            <div class="alert-time">${a.time}</div>
+          </div>
+        </div>`).join("");
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", renderResults);
+    document.getElementById("searchInput").addEventListener("input", renderResults);
+
+    // Chat send
+    document.getElementById("sendChatBtn").addEventListener("click", () => {
+      const input = document.getElementById("chatInput");
+      if (!input.value.trim()) return;
+      const box = document.getElementById("chatBox");
+      box.innerHTML += `<div class="msg out">${input.value}</div>`;
+      input.value = "";
+      box.scrollTop = box.scrollHeight;
+    });
+
+    // Modals
+    const verifyModal = document.getElementById("verifyModal");
+    const postModal = document.getElementById("postModal");
+    document.getElementById("openVerifyBtn").onclick = () => verifyModal.classList.add("open");
+    document.getElementById("closeVerifyBtn").onclick = () => verifyModal.classList.remove("open");
+    document.getElementById("openPostBtn").onclick = () => postModal.classList.add("open");
+    document.getElementById("closePostBtn").onclick = () => postModal.classList.remove("open");
+
+    document.getElementById("submitVerifyBtn").onclick = () => {
+      if (!document.getElementById("agreeRule").checked) return toast("Please accept the accountability rule.");
+      const name = document.getElementById("regName").value.trim() || "New Member";
+      verifyModal.classList.remove("open");
+      document.getElementById("openVerifyBtn").textContent = "✅ " + name;
+      alerts.unshift({ icon: "✅", text: "Your real-face verification is active.", time: "Just now" });
+      renderAlerts();
+      toast("Welcome to SurePlug, " + name + "!");
+    };
+
+    document.getElementById("submitPostBtn").onclick = () => {
+      const title = document.getElementById("postTitle").value.trim();
+      const price = document.getElementById("postPrice").value.trim();
+      const desc = document.getElementById("postDesc").value.trim();
+      if (!title || !price) return toast("Enter item name and price.");
+      marketItems.unshift({ id: Date.now(), seller: "Verified Seller", title, price, desc: desc || "Available now.", emoji: "📦", vouches: 0, flags: 0 });
+      postModal.classList.remove("open");
+      renderMarket();
+      toast("Posted to Market!");
+    };
+
+    // Initial render
+    renderResults();
+    renderMarket();
+    renderAlerts();
+  </script>
+</body>
+</html>
