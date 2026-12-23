@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — SurePlug</title>
+  <link rel="icon" type="image/png" href="sureplug-logo.png" />
+  <style>
+    :root {
+      --bg: #f3effa; --surface: #ffffff; --surface-2: #e9e2f5;
+      --text: #374151; --muted: #6b7280; --border: #d8d0e8;
+      --primary: #8b5cf6; --accent: #34d399; --accent-text: #065f46;
+      --purple-soft: #ede9fe; --purple-text: #5b21b6;
+      --danger: #ef4444; --danger-soft: #fee2e2;
+      --radius: 16px; --shadow: 0 8px 24px rgba(107, 114, 128, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+    }
+    .auth-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px; width: 100%; max-width: 460px;
+      box-shadow: var(--shadow);
+    }
+    .logo-wrap { text-align: center; margin-bottom: 14px; }
+    .logo-wrap img { height: 48px; width: auto; border-radius: 6px; background: #fff; padding: 3px 6px; }
+    h1 { font-size: 1.45rem; color: var(--purple-text); text-align: center; margin-bottom: 6px; }
+    .sub { color: var(--muted); font-size: 0.88rem; text-align: center; margin-bottom: 18px; }
+    .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 0.85rem; font-weight: 600; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="file"] {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; font-size: 0.94rem; outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    .pw-rules {
+      background: var(--surface-2); border-radius: 10px; padding: 10px 12px;
+      font-size: 0.8rem; margin-bottom: 12px; line-height: 1.6;
+    }
+    .pw-rules div.ok { color: var(--accent-text); font-weight: 600; }
+    .pw-rules div.bad { color: var(--danger); }
+    .pw-helper {
+      background: var(--purple-soft); color: var(--purple-text); padding: 8px 10px;
+      border-radius: 8px; font-size: 0.8rem; margin-top: 6px;
+    }
+    .pw-helper a { color: var(--purple-text); font-weight: 700; text-decoration: underline; }
+    .rule-box {
+      background: var(--danger-soft); color: #991b1b; padding: 10px 12px;
+      border-radius: 10px; font-size: 0.82rem; margin: 10px 0 12px; line-height: 1.4;
+    }
+    .agree-row { display: flex; gap: 8px; align-items: flex-start; font-size: 0.84rem; margin-bottom: 14px; }
+    .btn-primary {
+      width: 100%; background: var(--accent); color: #064e3b; border: none;
+      border-radius: 10px; padding: 12px; font-size: 0.98rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .err {
+      background: var(--danger-soft); color: #b91c1c; padding: 10px 12px;
+      border-radius: 10px; font-size: 0.84rem; font-weight: 600; margin-bottom: 14px; display: none; line-height: 1.4;
+    }
+    .err a { color: #b91c1c; font-weight: 800; text-decoration: underline; }
+    .links { text-align: center; margin-top: 16px; font-size: 0.88rem; color: var(--muted); line-height: 1.8; }
+    .links a { color: var(--purple-text); font-weight: 700; text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="logo-wrap">
+      <a href="index.html"><img src="sureplug-logo.png" alt="SurePlug Logo" /></a>
+    </div>
+    <h1>Create Your SurePlug Account</h1>
+    <p class="sub">Every email, phone number, and password must be unique.</p>
+    <div class="err" id="authErr"></div>
+
+    <form id="registerForm">
+      <div class="field">
+        <label for="regName">Full Name / Business Name</label>
+        <input type="text" id="regName" placeholder="e.g., Ada Okafor" required />
+      </div>
+      <div class="field">
+        <label for="regPhone">Unique Phone Number</label>
+        <input type="text" id="regPhone" placeholder="e.g., +234 803 000 0000" required />
+      </div>
+      <div class="field">
+        <label for="regEmail">Email Address</label>
+        <input type="email" id="regEmail" placeholder="you@example.com" required />
+      </div>
+      <div class="field">
+        <label for="regPhoto">Upload Live Selfie / Profile Photo</label>
+        <input type="file" id="regPhoto" accept="image/*" />
+      </div>
+      <div class="field">
+        <label for="regPassword">Password</label>
+        <input type="password" id="regPassword" placeholder="Create a strong password" required />
+      </div>
+      <div class="field">
+        <label for="regConfirm">Confirm Password</label>
+        <input type="password" id="regConfirm" placeholder="Re-enter password" required />
+      </div>
+
+      <div class="pw-rules">
+        <div id="ruleLen" class="bad">✗ At least 8 characters</div>
+        <div id="ruleUpper" class="bad">✗ At least 1 uppercase letter (A–Z)</div>
+        <div id="ruleLower" class="bad">✗ At least 1 lowercase letter (a–z)</div>
+        <div id="ruleNum" class="bad">✗ At least 1 number (0–9)</div>
+        <div id="ruleSym" class="bad">✗ At least 1 symbol (!@#$%^&*...)</div>
+        <div id="ruleMatch" class="bad">✗ Passwords match</div>
+        <div class="pw-helper">
+          Need a stronger password? Generate one free at
+          <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>
+        </div>
+      </div>
+
+      <div class="rule-box">
+        <strong>Public Accountability Rule:</strong> If proven fraud is reported against your account, SurePlug has the right to show your verified face and warning badge publicly to protect buyers.
+      </div>
+      <label class="agree-row">
+        <input type="checkbox" id="agreeRule" />
+        <span>I agree to verify my real identity and accept the accountability rule.</span>
+      </label>
+
+      <button type="submit" class="btn-primary" id="submitBtn">Create Account</button>
+    </form>
+
+    <div class="links">
+      Already have an account? <a href="login.html">Login here</a><br />
+      <a href="index.html">← Back to SurePlug Home</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, getDocs, getDoc,
+      query, where, doc, setDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDwQysL921NhTCssCbKwV5hvL80Qd9-ZGg",
+      authDomain: "sureplug-001.firebaseapp.com",
+      projectId: "sureplug-001",
+      storageBucket: "sureplug-001.firebasestorage.app",
+      messagingSenderId: "7933626874",
+      appId: "1:7933626874:web:bd48161e13642356c6fc43"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const errBox = document.getElementById("authErr");
+    const submitBtn = document.getElementById("submitBtn");
+
+    function showErr(html) {
+      errBox.innerHTML = html;
+      errBox.style.display = "block";
+    }
+
+    async function sha256(text) {
+      const data = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function normalizePhone(p) {
+      return p.replace(/[^\d+]/g, "");
+    }
+
+    function checkPasswordRules(pw, confirmPw) {
+      const rules = {
+        len: pw.length >= 8,
+        upper: /[A-Z]/.test(pw),
+        lower: /[a-z]/.test(pw),
+        num: /[0-9]/.test(pw),
+        sym: /[^A-Za-z0-9]/.test(pw),
+        match: pw.length > 0 && pw === confirmPw
+      };
+      const setItem = (id, ok, label) => {
+        const el = document.getElementById(id);
+        el.className = ok ? "ok" : "bad";
+        el.textContent = (ok ? "✓ " : "✗ ") + label;
+      };
+      setItem("ruleLen", rules.len, "At least 8 characters");
+      setItem("ruleUpper", rules.upper, "At least 1 uppercase letter (A–Z)");
+      setItem("ruleLower", rules.lower, "At least 1 lowercase letter (a–z)");
+      setItem("ruleNum", rules.num, "At least 1 number (0–9)");
+      setItem("ruleSym", rules.sym, "At least 1 symbol (!@#$%^&*...)");
+      setItem("ruleMatch", rules.match, "Passwords match");
+      return rules;
+    }
+
+    document.getElementById("regPassword").addEventListener("input", () => {
+      checkPasswordRules(
+        document.getElementById("regPassword").value,
+        document.getElementById("regConfirm").value
+      );
+    });
+    document.getElementById("regConfirm").addEventListener("input", () => {
+      checkPasswordRules(
+        document.getElementById("regPassword").value,
+        document.getElementById("regConfirm").value
+      );
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.style.display = "none";
+
+      const name = document.getElementById("regName").value.trim();
+      const phone = normalizePhone(document.getElementById("regPhone").value.trim());
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const confirmPw = document.getElementById("regConfirm").value;
+
+      if (!name) return showErr("Please enter your full or business name.");
+      if (phone.length < 7) return showErr("Please enter a valid phone number.");
+
+      const r = checkPasswordRules(password, confirmPw);
+      if (!r.len || !r.upper || !r.lower || !r.num || !r.sym) {
+        return showErr('Weak password! Use 8+ characters with uppercase, lowercase, number, and symbol. Generate one free at <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>.');
+      }
+      if (!r.match) return showErr("Passwords do not match.");
+      if (!document.getElementById("agreeRule").checked) {
+        return showErr("Please accept the Public Accountability Rule.");
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Creating account...";
+
+      try {
+        const phoneSnap = await getDocs(query(collection(db, "users"), where("phone", "==", phone)));
+        if (!phoneSnap.empty) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Create Account";
+          return showErr("That phone number is already registered to another account.");
+        }
+
+        const pwHash = await sha256(password);
+        const pwDoc = await getDoc(doc(db, "password_hashes", pwHash));
+        if (pwDoc.exists()) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Create Account";
+          return showErr('That password is already in use by another account. Pick a unique one or generate one at <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>.');
+        }
+
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        await setDoc(doc(db, "users", cred.user.uid), {
+          name, email, phone, verified: true, agreedToRule: true, createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "password_hashes", pwHash), {
+          uid: cred.user.uid, createdAt: serverTimestamp()
+        });
+        await addDoc(collection(db, "alerts"), {
+          icon: "✅", text: `${name} joined and verified on SurePlug.`, time: "Just now", createdAt: serverTimestamp()
+        });
+
+        window.location.href = "index.html";
+      } catch (err) {
+        showErr(err.code === "auth/email-already-in-use"
+          ? 'That email is already registered. <a href="login.html">Login here</a> instead.'
+          : err.message.replace("Firebase: ", ""));
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Create Account";
+      }
+    });
+  </script>
+</body>
+</html>
