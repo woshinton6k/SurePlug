@@ -178,13 +178,28 @@
       background: var(--danger-soft); color: #991b1b; padding: 10px 12px;
       border-radius: 10px; font-size: 0.82rem; margin: 10px 0 14px; line-height: 1.4;
     }
+    .pw-rules {
+      background: var(--surface-2); border-radius: 10px; padding: 10px 12px;
+      font-size: 0.8rem; margin-bottom: 12px; line-height: 1.55;
+    }
+    .pw-rules div.ok { color: var(--accent-text); font-weight: 600; }
+    .pw-rules div.bad { color: var(--danger); }
+    .pw-helper {
+      background: var(--purple-soft); color: var(--purple-text); padding: 8px 10px;
+      border-radius: 8px; font-size: 0.8rem; margin-top: 6px;
+    }
+    .pw-helper a { color: var(--purple-text); font-weight: 700; text-decoration: underline; }
     .auth-toggle {
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
       background: var(--surface-2); padding: 4px; border-radius: 10px; margin-bottom: 14px;
     }
     .auth-toggle button { padding: 8px; border-radius: 8px; background: transparent; color: var(--muted); }
     .auth-toggle button.active { background: var(--surface); color: var(--purple-text); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    .auth-err { color: var(--danger); font-size: 0.83rem; font-weight: 600; margin-bottom: 10px; display: none; }
+    .auth-err {
+      background: var(--danger-soft); color: #b91c1c; padding: 9px 12px; border-radius: 8px;
+      font-size: 0.83rem; font-weight: 600; margin-bottom: 10px; display: none; line-height: 1.4;
+    }
+    .auth-err a { color: #b91c1c; font-weight: 800; text-decoration: underline; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 
     .toast {
@@ -338,7 +353,7 @@
           <input type="text" id="regName" placeholder="e.g., Ada Okafor" />
         </div>
         <div class="field">
-          <label>Phone Number</label>
+          <label>Unique Phone Number</label>
           <input type="text" id="regPhone" placeholder="e.g., +234 803 000 0000" />
         </div>
         <div class="field">
@@ -353,10 +368,27 @@
       </div>
       <div class="field">
         <label>Password</label>
-        <input type="password" id="authPassword" placeholder="At least 6 characters" />
+        <input type="password" id="authPassword" placeholder="Enter password" />
       </div>
 
-      <div id="registerRule" style="display:none;">
+      <!-- Register-only: Confirm Password + Live Rules -->
+      <div id="registerSecurity" style="display:none;">
+        <div class="field">
+          <label>Confirm Password</label>
+          <input type="password" id="authPasswordConfirm" placeholder="Re-enter password" />
+        </div>
+        <div class="pw-rules" id="pwChecklist">
+          <div id="ruleLen" class="bad">✗ At least 8 characters</div>
+          <div id="ruleUpper" class="bad">✗ At least 1 uppercase letter (A–Z)</div>
+          <div id="ruleLower" class="bad">✗ At least 1 lowercase letter (a–z)</div>
+          <div id="ruleNum" class="bad">✗ At least 1 number (0–9)</div>
+          <div id="ruleSym" class="bad">✗ At least 1 symbol (!@#$%^&*...)</div>
+          <div id="ruleMatch" class="bad">✗ Passwords match</div>
+          <div class="pw-helper">
+            Need a stronger password? Generate one free at
+            <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>
+          </div>
+        </div>
         <div class="rule-box">
           <strong>Public Accountability Rule:</strong> If proven fraud is reported against your account, SurePlug has the right to show your verified face and warning badge publicly to protect buyers.
         </div>
@@ -406,8 +438,8 @@
       signOut, onAuthStateChanged, updateProfile
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, onSnapshot,
-      query, orderBy, doc, setDoc, updateDoc, increment, serverTimestamp
+      getFirestore, collection, addDoc, onSnapshot, getDocs, getDoc,
+      query, where, orderBy, doc, setDoc, updateDoc, increment, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -434,6 +466,57 @@
       t.textContent = msg; t.classList.add("show");
       setTimeout(() => t.classList.remove("show"), 2600);
     };
+
+    // SHA-256 hash so we never store plain-text passwords
+    async function sha256(text) {
+      const data = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function normalizePhone(phone) {
+      return phone.replace(/[^\d+]/g, "");
+    }
+
+    function checkPasswordRules(pw, confirmPw) {
+      const rules = {
+        len: pw.length >= 8,
+        upper: /[A-Z]/.test(pw),
+        lower: /[a-z]/.test(pw),
+        num: /[0-9]/.test(pw),
+        sym: /[^A-Za-z0-9]/.test(pw),
+        match: pw.length > 0 && pw === confirmPw
+      };
+      const setItem = (id, ok, label) => {
+        const el = document.getElementById(id);
+        el.className = ok ? "ok" : "bad";
+        el.textContent = (ok ? "✓ " : "✗ ") + label;
+      };
+      setItem("ruleLen", rules.len, "At least 8 characters");
+      setItem("ruleUpper", rules.upper, "At least 1 uppercase letter (A–Z)");
+      setItem("ruleLower", rules.lower, "At least 1 lowercase letter (a–z)");
+      setItem("ruleNum", rules.num, "At least 1 number (0–9)");
+      setItem("ruleSym", rules.sym, "At least 1 symbol (!@#$%^&*...)");
+      setItem("ruleMatch", rules.match, "Passwords match");
+      return rules;
+    }
+
+    document.getElementById("authPassword").addEventListener("input", () => {
+      if (authMode === "register") {
+        checkPasswordRules(
+          document.getElementById("authPassword").value,
+          document.getElementById("authPasswordConfirm").value
+        );
+      }
+    });
+    document.getElementById("authPasswordConfirm").addEventListener("input", () => {
+      if (authMode === "register") {
+        checkPasswordRules(
+          document.getElementById("authPassword").value,
+          document.getElementById("authPasswordConfirm").value
+        );
+      }
+    });
 
     // Auth state listener
     onAuthStateChanged(auth, (user) => {
@@ -489,11 +572,16 @@
     const modeLoginBtn = document.getElementById("modeLoginBtn");
     const modeRegisterBtn = document.getElementById("modeRegisterBtn");
     const registerFields = document.getElementById("registerFields");
-    const registerRule = document.getElementById("registerRule");
+    const registerSecurity = document.getElementById("registerSecurity");
     const authTitle = document.getElementById("authTitle");
     const authSub = document.getElementById("authSub");
     const submitAuthBtn = document.getElementById("submitAuthBtn");
     const authErr = document.getElementById("authErr");
+
+    function showAuthError(html) {
+      authErr.innerHTML = html;
+      authErr.style.display = "block";
+    }
 
     function setAuthMode(mode) {
       authMode = mode;
@@ -502,15 +590,19 @@
         modeRegisterBtn.classList.add("active");
         modeLoginBtn.classList.remove("active");
         registerFields.style.display = "block";
-        registerRule.style.display = "block";
+        registerSecurity.style.display = "block";
         authTitle.textContent = "Create Account";
-        authSub.textContent = "Register to verify your identity and join SurePlug.";
+        authSub.textContent = "Every email, phone number, and password must be unique.";
         submitAuthBtn.textContent = "Register";
+        checkPasswordRules(
+          document.getElementById("authPassword").value,
+          document.getElementById("authPasswordConfirm").value
+        );
       } else {
         modeLoginBtn.classList.add("active");
         modeRegisterBtn.classList.remove("active");
         registerFields.style.display = "none";
-        registerRule.style.display = "none";
+        registerSecurity.style.display = "none";
         authTitle.textContent = "Welcome Back";
         authSub.textContent = "Sign in to post, vouch, warn, or chat on SurePlug.";
         submitAuthBtn.textContent = "Login";
@@ -526,32 +618,55 @@
 
     submitAuthBtn.onclick = async () => {
       authErr.style.display = "none";
-      const email = document.getElementById("authEmail").value.trim();
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
       const password = document.getElementById("authPassword").value;
-      if (!email || !password) {
-        authErr.textContent = "Please enter your email and password.";
-        authErr.style.display = "block";
-        return;
-      }
+      if (!email || !password) return showAuthError("Please enter your email and password.");
 
       try {
         if (authMode === "register") {
           const name = document.getElementById("regName").value.trim();
-          const phone = document.getElementById("regPhone").value.trim();
-          if (!name) {
-            authErr.textContent = "Please enter your full or business name.";
-            authErr.style.display = "block";
-            return;
+          const rawPhone = document.getElementById("regPhone").value.trim();
+          const phone = normalizePhone(rawPhone);
+          const confirmPw = document.getElementById("authPasswordConfirm").value;
+
+          if (!name) return showAuthError("Please enter your full or business name.");
+          if (phone.length < 7) return showAuthError("Please enter a valid phone number.");
+
+          // 1. Validate password strength
+          const r = checkPasswordRules(password, confirmPw);
+          if (!r.len || !r.upper || !r.lower || !r.num || !r.sym) {
+            return showAuthError(
+              'Weak password! Must be 8+ characters with uppercase, lowercase, number, and symbol. Get a strong one free at <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>.'
+            );
           }
+          if (!r.match) return showAuthError("Passwords do not match. Please re-enter carefully.");
           if (!document.getElementById("agreeRule").checked) {
-            authErr.textContent = "Please accept the Public Accountability Rule.";
-            authErr.style.display = "block";
-            return;
+            return showAuthError("Please accept the Public Accountability Rule.");
           }
+
+          // 2. Check phone number uniqueness
+          const phoneSnap = await getDocs(query(collection(db, "users"), where("phone", "==", phone)));
+          if (!phoneSnap.empty) {
+            return showAuthError("That phone number is already registered to another account.");
+          }
+
+          // 3. Check password uniqueness via SHA-256 hash
+          const pwHash = await sha256(password);
+          const pwDoc = await getDoc(doc(db, "password_hashes", pwHash));
+          if (pwDoc.exists()) {
+            return showAuthError(
+              'That password is already in use by another account. Please pick a unique one or generate one at <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>.'
+            );
+          }
+
+          // 4. Create Firebase Auth account (enforces unique email)
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
           await setDoc(doc(db, "users", cred.user.uid), {
             name, email, phone, verified: true, agreedToRule: true, createdAt: serverTimestamp()
+          });
+          await setDoc(doc(db, "password_hashes", pwHash), {
+            uid: cred.user.uid, createdAt: serverTimestamp()
           });
           await addDoc(collection(db, "alerts"), {
             icon: "✅", text: `${name} joined and verified on SurePlug.`, time: "Just now", createdAt: serverTimestamp()
@@ -563,8 +678,13 @@
         }
         authModal.classList.remove("open");
       } catch (err) {
-        authErr.textContent = err.message.replace("Firebase: ", "");
-        authErr.style.display = "block";
+        if (err.code === "auth/email-already-in-use") {
+          showAuthError("That email is already registered to another account. Try logging in instead.");
+        } else if (err.code === "auth/invalid-credential") {
+          showAuthError("Incorrect email or password.");
+        } else {
+          showAuthError(err.message.replace("Firebase: ", ""));
+        }
       }
     };
 
