@@ -148,6 +148,22 @@
       appId: "1:7933626874:web:bd48161e13642356c6fc43"
     };
 
+    const CLOUDINARY_CLOUD_NAME = "wzuegkod";
+    const CLOUDINARY_PRESET = "SurePlug";
+
+    async function uploadToCloudinary(file) {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_PRESET);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
+        method: "POST",
+        body: formData
+      });
+      if (!res.ok) throw new Error("Media upload failed. Check your Cloudinary Cloud Name and Unsigned preset.");
+      const data = await res.json();
+      return { url: data.secure_url, type: data.resource_type };
+    }
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -193,16 +209,10 @@
     }
 
     document.getElementById("regPassword").addEventListener("input", () => {
-      checkPasswordRules(
-        document.getElementById("regPassword").value,
-        document.getElementById("regConfirm").value
-      );
+      checkPasswordRules(document.getElementById("regPassword").value, document.getElementById("regConfirm").value);
     });
     document.getElementById("regConfirm").addEventListener("input", () => {
-      checkPasswordRules(
-        document.getElementById("regPassword").value,
-        document.getElementById("regConfirm").value
-      );
+      checkPasswordRules(document.getElementById("regPassword").value, document.getElementById("regConfirm").value);
     });
 
     document.getElementById("registerForm").addEventListener("submit", async (e) => {
@@ -214,6 +224,7 @@
       const email = document.getElementById("regEmail").value.trim().toLowerCase();
       const password = document.getElementById("regPassword").value;
       const confirmPw = document.getElementById("regConfirm").value;
+      const photoFile = document.getElementById("regPhoto").files[0];
 
       if (!name) return showErr("Please enter your full or business name.");
       if (phone.length < 7) return showErr("Please enter a valid phone number.");
@@ -246,10 +257,17 @@
           return showErr('That password is already in use by another account. Pick a unique one or generate one at <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>.');
         }
 
+        let photoURL = "";
+        if (photoFile) {
+          submitBtn.textContent = "Uploading selfie...";
+          const uploaded = await uploadToCloudinary(photoFile);
+          photoURL = uploaded.url;
+        }
+
         const cred = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(cred.user, { displayName: name });
+        await updateProfile(cred.user, { displayName: name, photoURL: photoURL || null });
         await setDoc(doc(db, "users", cred.user.uid), {
-          name, email, phone, verified: true, agreedToRule: true, createdAt: serverTimestamp()
+          name, email, phone, photoURL, verified: true, agreedToRule: true, createdAt: serverTimestamp()
         });
         await setDoc(doc(db, "password_hashes", pwHash), {
           uid: cred.user.uid, createdAt: serverTimestamp()
