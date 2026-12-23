@@ -132,26 +132,31 @@
     .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
     .result-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
     .result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .evidence-media { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-top: 10px; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-    .product-img {
-      width: 100%; height: 150px; object-fit: cover; border-radius: 12px;
+    .product-media {
+      width: 100%; height: 170px; object-fit: cover; border-radius: 12px;
       background: var(--surface-2); display: flex; align-items: center; justify-content: center;
-      font-size: 2.5rem; margin-bottom: 10px;
+      font-size: 2.5rem; margin-bottom: 10px; overflow: hidden;
     }
+    .product-media img, .product-media video { width: 100%; height: 100%; object-fit: cover; }
     .price { font-weight: 800; font-size: 1.05rem; color: var(--accent-text); margin: 4px 0; }
 
-    .chat-box { height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
-    .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; }
+    .chat-box { height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
+    .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; }
     .msg.in { background: var(--surface-2); color: var(--text); align-self: flex-start; }
     .msg.out { background: var(--accent-soft); color: var(--accent-text); align-self: flex-end; }
-    .msg-sender { font-size: 0.72rem; font-weight: 700; opacity: 0.7; margin-bottom: 2px; }
+    .msg-sender { font-size: 0.72rem; font-weight: 700; opacity: 0.7; margin-bottom: 3px; }
+    .msg img, .msg video { max-width: 240px; width: 100%; border-radius: 10px; margin-top: 6px; display: block; }
+    .msg audio { max-width: 240px; margin-top: 6px; display: block; }
     .chat-banner {
       background: var(--purple-soft); color: var(--purple-text); padding: 9px 12px;
       border-radius: 10px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px;
     }
-    .chat-input { display: flex; gap: 8px; margin-top: 10px; }
-    .chat-input input { flex: 1; }
+    .chat-input { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+    .chat-input input[type="text"] { flex: 1; min-width: 150px; }
+    .recording { background: var(--danger) !important; color: #fff !important; animation: pulse 1s infinite; }
 
     .alert-item {
       display: flex; align-items: flex-start; gap: 12px;
@@ -258,10 +263,13 @@
     <!-- 3. CHAT TAB -->
     <section id="view-chat" class="view">
       <div class="card">
-        <div class="chat-banner">🛡️ Safety Tip: Always check a seller's SurePlug badge before sending money.</div>
+        <div class="chat-banner">🛡️ Safety Tip: Send photos, videos, or voice notes as proof before sending money.</div>
         <div class="chat-box" id="chatBox"></div>
         <div class="chat-input">
-          <input type="text" id="chatInput" placeholder="Type a message..." />
+          <input type="file" id="chatMediaInput" accept="image/*,video/*,audio/*" style="display:none;" />
+          <button type="button" class="btn-ghost" id="chatAttachBtn" title="Attach Photo, Video, or Audio">📎</button>
+          <button type="button" class="btn-ghost" id="chatVoiceBtn" title="Record Voice Note">🎤</button>
+          <input type="text" id="chatInput" placeholder="Type a message or attach proof..." />
           <button class="btn-primary" id="sendChatBtn">Send</button>
         </div>
       </div>
@@ -302,6 +310,10 @@
         </select>
       </div>
       <div class="field">
+        <label>Proof Photo or Video (Optional)</label>
+        <input type="file" id="repMedia" accept="image/*,video/*" />
+      </div>
+      <div class="field">
         <label>Short Note</label>
         <textarea id="repNote" rows="3" placeholder="Tell others what happened..."></textarea>
       </div>
@@ -316,7 +328,7 @@
   <div class="modal-bg" id="postModal">
     <div class="modal">
       <h2>Post What You Sell</h2>
-      <p>Add a product or service to the verified SurePlug Market.</p>
+      <p>Add a product or service with a real photo or video.</p>
       <div class="field">
         <label>Item / Service Name</label>
         <input type="text" id="postTitle" placeholder="e.g., Express Laundry Service" />
@@ -324,6 +336,10 @@
       <div class="field">
         <label>Price (with currency)</label>
         <input type="text" id="postPrice" placeholder="e.g., ₦5,000 or $15" />
+      </div>
+      <div class="field">
+        <label>Product Photo or Video</label>
+        <input type="file" id="postMedia" accept="image/*,video/*" />
       </div>
       <div class="field">
         <label>Short Description</label>
@@ -340,9 +356,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import {
-      getAuth, signOut, onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
       getFirestore, collection, addDoc, onSnapshot,
       query, orderBy, doc, updateDoc, increment, serverTimestamp
@@ -356,6 +370,22 @@
       messagingSenderId: "7933626874",
       appId: "1:7933626874:web:bd48161e13642356c6fc43"
     };
+
+    const CLOUDINARY_CLOUD_NAME = "wzuegkod";
+    const CLOUDINARY_PRESET = "SurePlug";
+
+    async function uploadToCloudinary(file) {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_PRESET);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
+        method: "POST",
+        body: formData
+      });
+      if (!res.ok) throw new Error("Upload failed. Check your Cloudinary Cloud Name and Unsigned preset.");
+      const data = await res.json();
+      return { url: data.secure_url, type: data.resource_type };
+    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -379,6 +409,16 @@
         return false;
       }
       return true;
+    }
+
+    function renderMediaHTML(url, type, isAudioHint = false) {
+      if (!url) return "";
+      if (type === "video") {
+        if (isAudioHint) return `<audio controls src="${url}"></audio>`;
+        return `<video controls src="${url}" class="evidence-media"></video>`;
+      }
+      if (type === "raw" || isAudioHint) return `<audio controls src="${url}"></audio>`;
+      return `<img src="${url}" alt="Uploaded media" class="evidence-media" />`;
     }
 
     // Auth state listener
@@ -437,7 +477,7 @@
       directory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderResults();
     }, () => {
-      document.getElementById("resultsList").innerHTML = `<div class="card" style="text-align:center;color:var(--danger);">Firestore is not enabled yet. Turn on Firestore Database (Start in test mode) in Firebase Console.</div>`;
+      document.getElementById("resultsList").innerHTML = `<div class="card" style="text-align:center;color:var(--danger);">Firestore is not enabled yet.</div>`;
     });
 
     function renderResults() {
@@ -456,6 +496,7 @@
 
       box.innerHTML = filtered.map(item => {
         const badgeText = item.status === "safe" ? "✅ Safe — Real Plug" : item.status === "warn" ? "⚠️ Be Careful" : "🚨 Scam Alert";
+        const media = item.mediaURL ? renderMediaHTML(item.mediaURL, item.mediaType) : "";
         return `
           <div class="card">
             <div class="result-head">
@@ -466,6 +507,7 @@
               <span class="badge ${item.status || "warn"}">${badgeText}</span>
             </div>
             <p style="font-size:0.92rem;">${item.note || ""}</p>
+            ${media}
             <div class="result-actions">
               <button class="btn-outline" onclick="voteDir('${item.id}', 'vouch')">👍 Vouch (${item.vouches || 0})</button>
               <button class="btn-outline" onclick="voteDir('${item.id}', 'flag')">🚩 Warn (${item.flags || 0})</button>
@@ -501,19 +543,27 @@
         grid.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No market posts yet. Be the first to post what you sell!</div>`;
         return;
       }
-      grid.innerHTML = marketItems.map(m => `
-        <div class="card">
-          <div class="product-img">${m.emoji || "📦"}</div>
-          <span class="badge safe">✅ Face Verified</span>
-          <h4 style="margin-top:8px;">${m.title}</h4>
-          <div class="price">${m.price}</div>
-          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">${m.desc || ""}</p>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn-outline" onclick="voteMarket('${m.id}','vouch')">👍 ${m.vouches || 0}</button>
-            <button class="btn-outline" onclick="voteMarket('${m.id}','flag')">🚩 ${m.flags || 0}</button>
-            <button class="btn-primary" onclick="openChatWith('${(m.seller || "Seller").replace(/'/g, "")}')">Chat</button>
-          </div>
-        </div>`).join("");
+      grid.innerHTML = marketItems.map(m => {
+        let visual = `📦`;
+        if (m.mediaURL) {
+          visual = m.mediaType === "video"
+            ? `<video controls src="${m.mediaURL}"></video>`
+            : `<img src="${m.mediaURL}" alt="${m.title}" />`;
+        }
+        return `
+          <div class="card">
+            <div class="product-media">${visual}</div>
+            <span class="badge safe">✅ Face Verified</span>
+            <h4 style="margin-top:8px;">${m.title}</h4>
+            <div class="price">${m.price}</div>
+            <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">${m.desc || ""}</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-outline" onclick="voteMarket('${m.id}','vouch')">👍 ${m.vouches || 0}</button>
+              <button class="btn-outline" onclick="voteMarket('${m.id}','flag')">🚩 ${m.flags || 0}</button>
+              <button class="btn-primary" onclick="openChatWith('${(m.seller || "Seller").replace(/'/g, "")}')">Chat</button>
+            </div>
+          </div>`;
+      }).join("");
     }
 
     window.voteMarket = async (id, type) => {
@@ -524,21 +574,93 @@
       } catch (e) { toast("Could not save vote."); }
     };
 
-    // LIVE: Chat
+    // LIVE: Chat (Text + Photos + Videos + Voice Notes)
     onSnapshot(query(collection(db, "messages"), orderBy("createdAt", "asc")), (snap) => {
       const box = document.getElementById("chatBox");
       if (snap.empty) {
-        box.innerHTML = `<div class="msg in">Welcome to SurePlug Live Chat! Send the first message below.</div>`;
+        box.innerHTML = `<div class="msg in">Welcome to SurePlug Live Chat! Send a message, photo, video, or voice note below.</div>`;
         return;
       }
       const myName = currentUser ? (currentUser.displayName || currentUser.email.split("@")[0]) : null;
       box.innerHTML = snap.docs.map(d => {
         const m = d.data();
         const isMe = myName && m.sender === myName;
-        return `<div class="msg ${isMe ? "out" : "in"}"><div class="msg-sender">${m.sender || "Guest"}</div>${m.text}</div>`;
+        const media = m.mediaURL ? renderMediaHTML(m.mediaURL, m.mediaType, !!m.isAudio) : "";
+        return `<div class="msg ${isMe ? "out" : "in"}"><div class="msg-sender">${m.sender || "Guest"}</div>${m.text || ""}${media}</div>`;
       }).join("");
       box.scrollTop = box.scrollHeight;
     });
+
+    // Attach media in Chat
+    const chatMediaInput = document.getElementById("chatMediaInput");
+    document.getElementById("chatAttachBtn").onclick = () => {
+      if (!requireLogin()) return;
+      chatMediaInput.click();
+    };
+    chatMediaInput.onchange = async () => {
+      const file = chatMediaInput.files[0];
+      if (!file) return;
+      toast("Uploading media...");
+      try {
+        const isAudio = file.type.startsWith("audio/");
+        const uploaded = await uploadToCloudinary(file);
+        await addDoc(collection(db, "messages"), {
+          sender: currentUser.displayName || currentUser.email.split("@")[0],
+          uid: currentUser.uid,
+          text: "",
+          mediaURL: uploaded.url,
+          mediaType: uploaded.type,
+          isAudio,
+          createdAt: serverTimestamp()
+        });
+        chatMediaInput.value = "";
+        toast("Media sent!");
+      } catch (e) { toast(e.message); }
+    };
+
+    // Record Voice Note in Chat
+    let mediaRecorder = null;
+    let audioChunks = [];
+    const voiceBtn = document.getElementById("chatVoiceBtn");
+
+    voiceBtn.onclick = async () => {
+      if (!requireLogin()) return;
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        voiceBtn.classList.remove("recording");
+        voiceBtn.textContent = "🎤";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          const file = new File([blob], `voice-${Date.now()}.webm`, { type: "audio/webm" });
+          stream.getTracks().forEach(t => t.stop());
+          toast("Sending voice note...");
+          try {
+            const uploaded = await uploadToCloudinary(file);
+            await addDoc(collection(db, "messages"), {
+              sender: currentUser.displayName || currentUser.email.split("@")[0],
+              uid: currentUser.uid,
+              text: "🎤 Voice note",
+              mediaURL: uploaded.url,
+              mediaType: uploaded.type,
+              isAudio: true,
+              createdAt: serverTimestamp()
+            });
+            toast("Voice note sent!");
+          } catch (err) { toast(err.message); }
+        };
+        mediaRecorder.start();
+        voiceBtn.classList.add("recording");
+        voiceBtn.textContent = "⏹";
+        toast("Recording... tap ⏹ to send");
+      } catch (err) { toast("Microphone permission denied."); }
+    };
 
     document.getElementById("sendChatBtn").addEventListener("click", async () => {
       if (!requireLogin()) return;
@@ -558,7 +680,7 @@
     onSnapshot(query(collection(db, "alerts"), orderBy("createdAt", "desc")), (snap) => {
       const list = document.getElementById("alertsList");
       if (snap.empty) {
-        list.innerHTML = `<div class="alert-item"><div class="alert-icon">🔔</div><div><div style="font-size:0.92rem;">No live alerts yet. New reports and verifications will show here automatically.</div></div></div>`;
+        list.innerHTML = `<div class="alert-item"><div class="alert-icon">🔔</div><div><div style="font-size:0.92rem;">No live alerts yet.</div></div></div>`;
         return;
       }
       list.innerHTML = snap.docs.map(d => {
@@ -574,41 +696,61 @@
     const reportModal = document.getElementById("reportModal");
     const postModal = document.getElementById("postModal");
 
-    document.getElementById("openReportBtn").onclick = () => {
-      if (!requireLogin()) return;
-      reportModal.classList.add("open");
-    };
+    document.getElementById("openReportBtn").onclick = () => { if (requireLogin()) reportModal.classList.add("open"); };
     document.getElementById("closeReportBtn").onclick = () => reportModal.classList.remove("open");
-    document.getElementById("openPostBtn").onclick = () => {
-      if (!requireLogin()) return;
-      postModal.classList.add("open");
-    };
+    document.getElementById("openPostBtn").onclick = () => { if (requireLogin()) postModal.classList.add("open"); };
     document.getElementById("closePostBtn").onclick = () => postModal.classList.remove("open");
 
-    // Save Report to Firestore
+    // Save Report + Evidence Media to Firestore
     document.getElementById("submitReportBtn").onclick = async () => {
       const name = document.getElementById("repName").value.trim();
       const phone = document.getElementById("repPhone").value.trim();
       const account = document.getElementById("repAccount").value.trim();
       const status = document.getElementById("repStatus").value;
       const note = document.getElementById("repNote").value.trim();
+      const file = document.getElementById("repMedia").files[0];
       if (!name || !phone) return toast("Enter a name and phone number.");
-      await addDoc(collection(db, "directory"), { name, phone, account, status, note, vouches: status === "safe" ? 1 : 0, flags: status === "scam" ? 1 : 0, addedBy: currentUser.uid, createdAt: serverTimestamp() });
+
+      let mediaURL = "", mediaType = "";
+      if (file) {
+        toast("Uploading evidence...");
+        try {
+          const uploaded = await uploadToCloudinary(file);
+          mediaURL = uploaded.url;
+          mediaType = uploaded.type;
+        } catch (err) { return toast(err.message); }
+      }
+
+      await addDoc(collection(db, "directory"), { name, phone, account, status, note, mediaURL, mediaType, vouches: status === "safe" ? 1 : 0, flags: status === "scam" ? 1 : 0, addedBy: currentUser.uid, createdAt: serverTimestamp() });
       await addDoc(collection(db, "alerts"), { icon: status === "scam" ? "🚨" : "✅", text: `New ${status === "scam" ? "scam alert" : "record"} added: ${name}`, time: "Just now", createdAt: serverTimestamp() });
       reportModal.classList.remove("open");
+      document.getElementById("repMedia").value = "";
       toast("Saved live to SurePlug!");
     };
 
-    // Save Market Post to Firestore
+    // Save Market Post + Photo/Video to Firestore
     document.getElementById("submitPostBtn").onclick = async () => {
       const title = document.getElementById("postTitle").value.trim();
       const price = document.getElementById("postPrice").value.trim();
       const desc = document.getElementById("postDesc").value.trim();
+      const file = document.getElementById("postMedia").files[0];
       if (!title || !price) return toast("Enter item name and price.");
+
+      let mediaURL = "", mediaType = "";
+      if (file) {
+        toast("Uploading photo/video...");
+        try {
+          const uploaded = await uploadToCloudinary(file);
+          mediaURL = uploaded.url;
+          mediaType = uploaded.type;
+        } catch (err) { return toast(err.message); }
+      }
+
       const seller = currentUser.displayName || currentUser.email.split("@")[0];
-      await addDoc(collection(db, "market"), { seller, uid: currentUser.uid, title, price, desc: desc || "Available now.", emoji: "📦", vouches: 0, flags: 0, createdAt: serverTimestamp() });
+      await addDoc(collection(db, "market"), { seller, uid: currentUser.uid, title, price, desc: desc || "Available now.", mediaURL, mediaType, vouches: 0, flags: 0, createdAt: serverTimestamp() });
       await addDoc(collection(db, "alerts"), { icon: "🛍️", text: `New Market item posted: ${title} (${price})`, time: "Just now", createdAt: serverTimestamp() });
       postModal.classList.remove("open");
+      document.getElementById("postMedia").value = "";
       toast("Posted live to Market!");
     };
   </script>
