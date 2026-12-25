@@ -51,6 +51,18 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); transition: background var(--transition), color var(--transition); min-height: 100vh; padding-bottom: 48px; }
 
+    /* Styled SureCoins Currency Symbol */
+    .sc-sym {
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 900; font-family: Georgia, serif; letter-spacing: -0.02em;
+      color: var(--purple-text); margin-right: 2px;
+    }
+    .sc-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: var(--purple-soft); color: var(--purple-text);
+      padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.92em;
+    }
+
     header {
       position: sticky; top: 0; z-index: 50;
       background: var(--surface); border-bottom: 1px solid var(--border);
@@ -82,13 +94,13 @@
     }
 
     .wallet-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px;
     }
     .stat-box {
       background: var(--surface-2); border-radius: 12px; padding: 14px; border: 1px solid var(--border);
     }
-    .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
-    .stat-val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; color: var(--purple-text); }
+    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-val { font-size: 1.48rem; font-weight: 800; margin-top: 4px; color: var(--purple-text); }
     .stat-val.green { color: var(--accent-text); }
 
     .badge {
@@ -119,6 +131,12 @@
       border-radius: 10px; font-size: 0.82rem; margin-bottom: 14px; line-height: 1.45;
     }
 
+    .wd-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem;
+    }
+    .wd-item:last-child { border-bottom: none; }
+
     .modal-bg {
       position: fixed; inset: 0; background: rgba(55, 65, 81, 0.5);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
@@ -141,7 +159,7 @@
 
     .fee-box {
       background: var(--accent-soft); color: var(--accent-text); padding: 10px 12px;
-      border-radius: 10px; font-size: 0.84rem; font-weight: 600; margin-top: 4px;
+      border-radius: 10px; font-size: 0.84rem; font-weight: 600; margin-top: 4px; line-height: 1.45;
     }
 
     .toast {
@@ -173,31 +191,44 @@
 
   <main>
     <div class="test-note">
-      <strong>🪙 How SureCoins Work (1 SureCoin = $1 USD • 10% Platform Fee):</strong> When a job is accepted, the SureCoins move into <strong>Pending SureCoins</strong> until <strong>both</strong> the worker marks the job finished <strong>and</strong> the job poster confirms it. Once confirmed, 90% goes to the worker's wallet and 10% goes to SurePlug. <em>(Wallet funding is currently in Test Mode until you connect a live payment gateway.)</em>
+      <strong><span class="sc-sym">§</span> How SureCoins Work (<span class="sc-sym">§</span>1 = $1 USD • 10% Platform Fee):</strong> When a job is accepted, your <span class="sc-sym">§</span> moves into <strong>Pending</strong> until <strong>both</strong> the worker marks the job finished <strong>and</strong> the job poster confirms it. Once confirmed, 90% goes to the worker's wallet and 10% goes to SurePlug. Minimum bank withdrawal is <strong><span class="sc-sym">§</span>10.00</strong>.
     </div>
 
-    <!-- WALLET CARD -->
+    <!-- PRIVATE WALLET CARD (ONLY VISIBLE TO LOGGED-IN OWNER) -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
         <div>
-          <h3>Your SureCoins Wallet</h3>
-          <p style="font-size:0.84rem;color:var(--muted);">1 SureCoin = $1.00 USD. Fund your wallet to pay for errands, gigs, or manual work.</p>
+          <h3>Your Private SureCoins Wallet</h3>
+          <p style="font-size:0.84rem;color:var(--muted);">Only you can see your wallet balance, pending funds, and withdrawal history.</p>
         </div>
-        <button class="btn-primary" id="openFundBtn">+ Fund SureCoins</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" id="openFundBtn">+ Fund <span class="sc-sym" style="color:#064e3b;">§</span></button>
+          <button class="btn-purple" id="openWithdrawBtn">🏦 Withdraw to Bank</button>
+        </div>
       </div>
       <div class="wallet-grid">
         <div class="stat-box">
-          <div class="stat-label">Available SureCoins</div>
-          <div class="stat-val green" id="availBal">0.00 SC</div>
+          <div class="stat-label">Available Balance</div>
+          <div class="stat-val green" id="availBal">§0.00</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Pending SureCoins</div>
-          <div class="stat-val" id="escrowBal">0.00 SC</div>
+          <div class="stat-label">Pending Balance</div>
+          <div class="stat-val" id="escrowBal">§0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Withdrawn</div>
+          <div class="stat-val" id="withdrawnBal">§0.00</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">SurePlug Fee</div>
           <div class="stat-val">10%</div>
         </div>
+      </div>
+
+      <!-- PRIVATE WITHDRAWAL HISTORY -->
+      <div id="withdrawalSection" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <h4 style="font-size:0.9rem;margin-bottom:6px;color:var(--purple-text);">Your Withdrawal History</h4>
+        <div id="withdrawalList"></div>
       </div>
     </div>
 
@@ -206,7 +237,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
           <h2>Errands, Gigs &amp; Manual Work</h2>
-          <p style="font-size:0.86rem;color:var(--muted);">Post work you need done or accept an open job and get paid in SureCoins.</p>
+          <p style="font-size:0.86rem;color:var(--muted);">Post work you need done or accept an open job and get paid in <span class="sc-pill"><span class="sc-sym">§</span> SureCoins</span>.</p>
         </div>
         <button class="btn-purple" id="openJobBtn">+ Post a Job / Errand</button>
       </div>
@@ -230,7 +261,7 @@
   <div class="modal-bg" id="jobModal">
     <div class="modal">
       <h2>Post a Job / Errand</h2>
-      <p>Your SureCoins budget is kept in Pending until both of you confirm the job is done.</p>
+      <p>Your <span class="sc-sym">§</span> budget is kept in Pending until both of you confirm the job is done.</p>
       <div class="field">
         <label>Job / Errand Title</label>
         <input type="text" id="jobTitle" placeholder="e.g., Deliver parcel across town" />
@@ -249,7 +280,7 @@
         <input type="text" id="jobLocation" placeholder="e.g., Enugu, London, or Remote" />
       </div>
       <div class="field">
-        <label>Job Budget (SureCoins • 1 SC = $1)</label>
+        <label>Job Budget (SureCoins • §1 = $1)</label>
         <input type="number" id="jobAmount" min="1" step="0.01" placeholder="e.g., 50" />
         <div class="fee-box" id="feePreview">Enter budget to see the 90% worker payout &amp; 10% SurePlug fee.</div>
       </div>
@@ -272,14 +303,55 @@
   <div class="modal-bg" id="fundModal">
     <div class="modal">
       <h2>Fund SureCoins Wallet</h2>
-      <p>Test Mode: Add SureCoins instantly to test posting and paying for jobs (1 SC = $1 USD).</p>
+      <p>Test Mode: Add <span class="sc-sym">§</span> instantly to test posting and paying for jobs (<span class="sc-sym">§</span>1 = $1 USD).</p>
       <div class="field">
-        <label>Amount of SureCoins (SC)</label>
+        <label>Amount (§ SureCoins)</label>
         <input type="number" id="fundAmount" min="1" step="0.01" value="100" />
       </div>
       <div class="modal-actions">
         <button class="btn-outline" id="closeFundBtn">Cancel</button>
         <button class="btn-primary" id="submitFundBtn">Add SureCoins</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAW TO BANK MODAL -->
+  <div class="modal-bg" id="withdrawModal">
+    <div class="modal">
+      <h2>Withdraw to Bank Account</h2>
+      <p>Minimum withdrawal is <strong>§10.00</strong> ($10 USD). Choose your bank currency to see the converted payout.</p>
+      <div class="field">
+        <label>Amount to Withdraw (§ SureCoins • Min §10)</label>
+        <input type="number" id="wdAmount" min="10" step="0.01" placeholder="e.g., 25" />
+      </div>
+      <div class="field">
+        <label>Payout Currency</label>
+        <select id="wdCurrency">
+          <option value="NGN">🇳🇬 Nigerian Naira (NGN ₦)</option>
+          <option value="USD">🇺🇸 US Dollar (USD $)</option>
+          <option value="GBP">🇬🇧 British Pound (GBP £)</option>
+          <option value="EUR">🇪🇺 Euro (EUR €)</option>
+          <option value="GHS">🇬🇭 Ghanaian Cedi (GHS ₵)</option>
+          <option value="KES">🇰🇪 Kenyan Shilling (KES KSh)</option>
+          <option value="ZAR">🇿🇦 South African Rand (ZAR R)</option>
+        </select>
+        <div class="fee-box" id="wdPreview">Enter amount (§10 min) to see your converted payout &amp; remaining balance.</div>
+      </div>
+      <div class="field">
+        <label>Bank Name</label>
+        <input type="text" id="wdBank" placeholder="e.g., OPay, GTBank, Monzo, Chase" />
+      </div>
+      <div class="field">
+        <label>Account Number / IBAN</label>
+        <input type="text" id="wdAccount" placeholder="e.g., 0123456789" />
+      </div>
+      <div class="field">
+        <label>Account Holder Name</label>
+        <input type="text" id="wdHolder" placeholder="Full name on bank account" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closeWithdrawBtn">Cancel</button>
+        <button class="btn-primary" id="submitWithdrawBtn">Request Withdrawal</button>
       </div>
     </div>
   </div>
@@ -290,7 +362,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, onSnapshot, query, orderBy,
+      getFirestore, collection, addDoc, onSnapshot, query, where, orderBy,
       doc, getDoc, setDoc, updateDoc, increment, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -306,6 +378,18 @@
     const CLOUDINARY_CLOUD_NAME = "wzuegkod";
     const CLOUDINARY_PRESET = "SurePlug";
     const PLATFORM_FEE_RATE = 0.10; // 10% SurePlug cut
+    const MIN_WITHDRAWAL = 10; // Minimum §10.00
+
+    // Estimated conversion rates per §1 ($1 USD) — replace with a live FX API later
+    const CURRENCY_RATES = {
+      USD: { symbol: "$", rate: 1 },
+      NGN: { symbol: "₦", rate: 1600 },
+      GBP: { symbol: "£", rate: 0.79 },
+      EUR: { symbol: "€", rate: 0.92 },
+      GHS: { symbol: "₵", rate: 15.5 },
+      KES: { symbol: "KSh ", rate: 129 },
+      ZAR: { symbol: "R", rate: 18.2 }
+    };
 
     async function uploadToCloudinary(file) {
       const formData = new FormData();
@@ -326,15 +410,20 @@
     let currentUser = null;
     let currentFilter = "all";
     let jobs = [];
-    let myWallet = { available: 0, escrow: 0 };
+    let myWallet = { available: 0, escrow: 0, withdrawn: 0 };
     let unsubWallet = null;
+    let unsubWithdrawals = null;
 
-    const fmt = (n) => Number(n || 0).toFixed(2) + " SC";
+    const fmtSC = (n) => "§" + Number(n || 0).toFixed(2);
+    const fmtFiat = (amtSC, code) => {
+      const c = CURRENCY_RATES[code] || CURRENCY_RATES.USD;
+      return c.symbol + (Number(amtSC || 0) * c.rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + code;
+    };
 
     const toast = (msg) => {
       const t = document.getElementById("toast");
       t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2800);
+      setTimeout(() => t.classList.remove("show"), 3000);
     };
 
     function requireLogin() {
@@ -359,17 +448,39 @@
       const fee = amt * PLATFORM_FEE_RATE;
       const payout = amt - fee;
       document.getElementById("feePreview").textContent = amt > 0
-        ? `Worker gets: ${fmt(payout)} (90%) • SurePlug fee: ${fmt(fee)} (10%)`
+        ? `Worker gets: ${fmtSC(payout)} (90%) • SurePlug fee: ${fmtSC(fee)} (10%)`
         : "Enter budget to see the 90% worker payout & 10% SurePlug fee.";
     });
 
-    // Auth & Wallet listener
+    // Live withdrawal currency conversion preview
+    function updateWithdrawPreview() {
+      const amt = parseFloat(document.getElementById("wdAmount").value) || 0;
+      const code = document.getElementById("wdCurrency").value;
+      const avail = Number(myWallet.available || 0);
+      const box = document.getElementById("wdPreview");
+
+      if (amt <= 0) {
+        box.textContent = "Enter amount (§10 min) to see your converted payout & remaining balance.";
+        return;
+      }
+      if (amt < MIN_WITHDRAWAL) {
+        box.textContent = `Minimum withdrawal is ${fmtSC(MIN_WITHDRAWAL)}.`;
+        return;
+      }
+      const left = avail - amt;
+      box.textContent = `You receive: ${fmtFiat(amt, code)} • Remaining balance: ${left >= 0 ? fmtSC(left) : "Insufficient funds"}`;
+    }
+    document.getElementById("wdAmount").addEventListener("input", updateWithdrawPreview);
+    document.getElementById("wdCurrency").addEventListener("change", updateWithdrawPreview);
+
+    // Auth & Private Wallet listener
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       const loginBtn = document.getElementById("navLoginBtn");
       const regBtn = document.getElementById("navRegisterBtn");
       const logoutBtn = document.getElementById("logoutBtn");
       if (unsubWallet) { unsubWallet(); unsubWallet = null; }
+      if (unsubWithdrawals) { unsubWithdrawals(); unsubWithdrawals = null; }
 
       if (user) {
         loginBtn.style.display = "none";
@@ -380,19 +491,45 @@
         const walletRef = doc(db, "wallets", user.uid);
         const snap = await getDoc(walletRef);
         if (!snap.exists()) {
-          await setDoc(walletRef, { available: 0, escrow: 0, updatedAt: serverTimestamp() });
+          await setDoc(walletRef, { available: 0, escrow: 0, withdrawn: 0, updatedAt: serverTimestamp() });
         }
         unsubWallet = onSnapshot(walletRef, (wSnap) => {
-          myWallet = wSnap.exists() ? wSnap.data() : { available: 0, escrow: 0 };
-          document.getElementById("availBal").textContent = fmt(myWallet.available);
-          document.getElementById("escrowBal").textContent = fmt(myWallet.escrow);
+          myWallet = wSnap.exists() ? wSnap.data() : { available: 0, escrow: 0, withdrawn: 0 };
+          document.getElementById("availBal").textContent = fmtSC(myWallet.available);
+          document.getElementById("escrowBal").textContent = fmtSC(myWallet.escrow);
+          document.getElementById("withdrawnBal").textContent = fmtSC(myWallet.withdrawn);
+        });
+
+        // Private withdrawal history — ONLY this user's records
+        const wdQuery = query(collection(db, "withdrawals"), where("uid", "==", user.uid));
+        unsubWithdrawals = onSnapshot(wdQuery, (wdSnap) => {
+          const section = document.getElementById("withdrawalSection");
+          const list = document.getElementById("withdrawalList");
+          if (wdSnap.empty) {
+            section.style.display = "none";
+            return;
+          }
+          section.style.display = "block";
+          const rows = wdSnap.docs.map(d => d.data());
+          rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+          list.innerHTML = rows.map(r => `
+            <div class="wd-item">
+              <div>
+                <strong>${fmtSC(r.amountSC)} → ${r.convertedText}</strong>
+                <div style="font-size:0.78rem;color:var(--muted);">${r.bank} • ${r.account} (${r.holder})</div>
+              </div>
+              <span class="badge progress">${r.status || "Pending Payout"}</span>
+            </div>
+          `).join("");
         });
       } else {
         loginBtn.style.display = "inline-flex";
         regBtn.style.display = "inline-flex";
         logoutBtn.style.display = "none";
-        document.getElementById("availBal").textContent = "0.00 SC";
-        document.getElementById("escrowBal").textContent = "0.00 SC";
+        document.getElementById("availBal").textContent = "§0.00";
+        document.getElementById("escrowBal").textContent = "§0.00";
+        document.getElementById("withdrawnBal").textContent = "§0.00";
+        document.getElementById("withdrawalSection").style.display = "none";
       }
       renderJobs();
     });
@@ -434,7 +571,7 @@
           : "";
 
         let badgeClass = "open", badgeLabel = "🟢 Open";
-        if (j.status === "in_progress") { badgeClass = "progress"; badgeLabel = "🟣 In Progress (Pending SC)"; }
+        if (j.status === "in_progress") { badgeClass = "progress"; badgeLabel = "🟣 In Progress (Pending §)"; }
         if (j.status === "worker_done") { badgeClass = "progress"; badgeLabel = "⏳ Worker Finished — Confirm"; }
         if (j.status === "completed") { badgeClass = "done"; badgeLabel = "✅ Completed & Paid"; }
         if (j.status === "closed") { badgeClass = "closed"; badgeLabel = "🚫 No Longer Available"; }
@@ -457,12 +594,12 @@
           }
         } else if (j.status === "worker_done") {
           if (isPoster) {
-            actions.push(`<button class="btn-primary" onclick="confirmAndRelease('${j.id}')">Confirm Done &amp; Pay ${fmt(j.amount * 0.9)}</button>`);
+            actions.push(`<button class="btn-primary" onclick="confirmAndRelease('${j.id}')">Confirm Done &amp; Pay ${fmtSC(j.amount * 0.9)}</button>`);
           } else if (isWorker) {
             actions.push(`<span class="badge progress">Waiting for poster to confirm</span>`);
           }
         } else if (j.status === "completed") {
-          actions.push(`<span class="badge done">Paid ${fmt(j.amount * 0.9)} (Fee ${fmt(j.amount * 0.1)})</span>`);
+          actions.push(`<span class="badge done">Paid ${fmtSC(j.amount * 0.9)} (Fee ${fmtSC(j.amount * 0.1)})</span>`);
         }
 
         return `
@@ -472,7 +609,7 @@
               <h3>${j.title}</h3>
               <span class="badge ${badgeClass}">${badgeLabel}</span>
             </div>
-            <div class="job-price">${fmt(j.amount)} <span style="font-size:0.8rem;font-weight:600;color:var(--muted);">($${Number(j.amount || 0).toFixed(2)})</span></div>
+            <div class="job-price"><span class="sc-sym">§</span>${Number(j.amount || 0).toFixed(2)} <span style="font-size:0.8rem;font-weight:600;color:var(--muted);">($${Number(j.amount || 0).toFixed(2)})</span></div>
             <div class="job-meta">${j.category || "Service"} • ${j.location || "Flexible"} • By ${j.posterName || "User"}</div>
             <p style="font-size:0.9rem;">${j.desc || ""}</p>
             <div class="job-actions">${actions.join("")}</div>
@@ -500,14 +637,12 @@
       window.location.href = "index.html";
     };
 
-    // Poster marks job no longer available
     window.closeJob = async (id) => {
       if (!requireLogin()) return;
       await updateDoc(doc(db, "services", id), { status: "closed" });
       toast("Job marked unavailable.");
     };
 
-    // Worker accepts open job -> Poster's SureCoins move to Pending
     window.acceptJob = async (id) => {
       if (!requireLogin()) return;
       const job = jobs.find(j => j.id === id);
@@ -523,10 +658,9 @@
         available: increment(-Number(job.amount)),
         escrow: increment(Number(job.amount))
       });
-      toast(`Accepted! ${fmt(job.amount)} is now in Pending SureCoins.`);
+      toast(`Accepted! ${fmtSC(job.amount)} is now in Pending.`);
     };
 
-    // Worker marks work finished
     window.markWorkerDone = async (id) => {
       if (!requireLogin()) return;
       await updateDoc(doc(db, "services", id), {
@@ -536,7 +670,6 @@
       toast("Marked finished! Waiting for poster to confirm.");
     };
 
-    // Poster confirms done -> Release 90% to worker, 10% platform fee to SurePlug
     window.confirmAndRelease = async (id) => {
       if (!requireLogin()) return;
       const job = jobs.find(j => j.id === id);
@@ -551,22 +684,26 @@
         workerPayout,
         completedAt: serverTimestamp()
       });
-      await updateDoc(doc(db, "wallets", job.posterUid), {
-        escrow: increment(-amt)
-      });
-      await updateDoc(doc(db, "wallets", job.workerUid), {
-        available: increment(workerPayout)
-      });
-      toast(`Paid! ${fmt(workerPayout)} sent to worker (${fmt(fee)} SurePlug fee).`);
+      await updateDoc(doc(db, "wallets", job.posterUid), { escrow: increment(-amt) });
+      await updateDoc(doc(db, "wallets", job.workerUid), { available: increment(workerPayout) });
+      toast(`Paid! ${fmtSC(workerPayout)} sent to worker (${fmtSC(fee)} SurePlug fee).`);
     };
 
     // Modals
     const jobModal = document.getElementById("jobModal");
     const fundModal = document.getElementById("fundModal");
+    const withdrawModal = document.getElementById("withdrawModal");
+
     document.getElementById("openJobBtn").onclick = () => { if (requireLogin()) jobModal.classList.add("open"); };
     document.getElementById("closeJobBtn").onclick = () => jobModal.classList.remove("open");
     document.getElementById("openFundBtn").onclick = () => { if (requireLogin()) fundModal.classList.add("open"); };
     document.getElementById("closeFundBtn").onclick = () => fundModal.classList.remove("open");
+    document.getElementById("openWithdrawBtn").onclick = () => {
+      if (!requireLogin()) return;
+      updateWithdrawPreview();
+      withdrawModal.classList.add("open");
+    };
+    document.getElementById("closeWithdrawBtn").onclick = () => withdrawModal.classList.remove("open");
 
     // Fund Wallet (Test Mode)
     document.getElementById("submitFundBtn").onclick = async () => {
@@ -577,7 +714,41 @@
         updatedAt: serverTimestamp()
       });
       fundModal.classList.remove("open");
-      toast(`Added ${fmt(amt)} test funds to your wallet!`);
+      toast(`Added ${fmtSC(amt)} test funds to your wallet!`);
+    };
+
+    // Submit Bank Withdrawal (Min §10)
+    document.getElementById("submitWithdrawBtn").onclick = async () => {
+      const amt = parseFloat(document.getElementById("wdAmount").value);
+      const code = document.getElementById("wdCurrency").value;
+      const bank = document.getElementById("wdBank").value.trim();
+      const account = document.getElementById("wdAccount").value.trim();
+      const holder = document.getElementById("wdHolder").value.trim();
+
+      if (!amt || amt < MIN_WITHDRAWAL) return toast(`Minimum withdrawal is ${fmtSC(MIN_WITHDRAWAL)}.`);
+      if (amt > Number(myWallet.available || 0)) return toast("Insufficient available SureCoins.");
+      if (!bank || !account || !holder) return toast("Fill in your bank name, account number, and holder name.");
+
+      const convertedText = fmtFiat(amt, code);
+      await addDoc(collection(db, "withdrawals"), {
+        uid: currentUser.uid,
+        amountSC: amt,
+        currency: code,
+        convertedText,
+        bank,
+        account,
+        holder,
+        status: "Pending Payout",
+        createdAt: serverTimestamp()
+      });
+      await updateDoc(doc(db, "wallets", currentUser.uid), {
+        available: increment(-amt),
+        withdrawn: increment(amt),
+        updatedAt: serverTimestamp()
+      });
+      withdrawModal.classList.remove("open");
+      document.getElementById("wdAmount").value = "";
+      toast(`Withdrawal requested! ${convertedText} (${fmtSC(amt)}).`);
     };
 
     // Post New Job
@@ -591,7 +762,7 @@
 
       if (!title || !amount || amount <= 0) return toast("Enter a title and valid SureCoins budget.");
       if ((myWallet.available || 0) < amount) {
-        return toast(`Fund SureCoins first! You need ${fmt(amount)} available.`);
+        return toast(`Fund SureCoins first! You need ${fmtSC(amount)} available.`);
       }
 
       let mediaURL = "", mediaType = "";
