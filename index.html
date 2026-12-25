@@ -143,6 +143,19 @@
     .product-media img, .product-media video { width: 100%; height: 100%; object-fit: cover; }
     .price { font-weight: 800; font-size: 1.05rem; color: var(--accent-text); margin: 4px 0; }
 
+    /* Private DM Inbox Layout */
+    .dm-layout { display: grid; grid-template-columns: 260px 1fr; gap: 14px; }
+    @media (max-width: 720px) { .dm-layout { grid-template-columns: 1fr; } }
+    .inbox-list { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; }
+    .inbox-item {
+      padding: 10px 12px; border-radius: 12px; background: var(--surface-2);
+      border: 1px solid transparent; cursor: pointer; text-align: left; width: 100%;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .inbox-item.active { background: var(--purple-soft); border-color: var(--primary); color: var(--purple-text); }
+    .inbox-name { font-weight: 700; font-size: 0.92rem; }
+    .inbox-preview { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .chat-box { height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
     .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; }
     .msg.in { background: var(--surface-2); color: var(--text); align-self: flex-start; }
@@ -260,17 +273,25 @@
       <div class="grid" id="marketGrid"></div>
     </section>
 
-    <!-- 3. CHAT TAB -->
+    <!-- 3. PRIVATE CHAT (INBOX + THREAD) TAB -->
     <section id="view-chat" class="view">
-      <div class="card">
-        <div class="chat-banner">🛡️ Safety Tip: Send photos, videos, or voice notes as proof before sending money.</div>
-        <div class="chat-box" id="chatBox"></div>
-        <div class="chat-input">
-          <input type="file" id="chatMediaInput" accept="image/*,video/*,audio/*" style="display:none;" />
-          <button type="button" class="btn-ghost" id="chatAttachBtn" title="Attach Photo, Video, or Audio">📎</button>
-          <button type="button" class="btn-ghost" id="chatVoiceBtn" title="Record Voice Note">🎤</button>
-          <input type="text" id="chatInput" placeholder="Type a message or attach proof..." />
-          <button class="btn-primary" id="sendChatBtn">Send</button>
+      <div class="dm-layout">
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Private Inbox</h3>
+          <div class="inbox-list" id="inboxList">
+            <div style="font-size:0.85rem;color:var(--muted);">Login to see your private chats.</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="chat-banner" id="chatHeader">🔒 Select a conversation or click 💬 Chat on any seller/business.</div>
+          <div class="chat-box" id="chatBox"></div>
+          <div class="chat-input">
+            <input type="file" id="chatMediaInput" accept="image/*,video/*,audio/*" style="display:none;" />
+            <button type="button" class="btn-ghost" id="chatAttachBtn" title="Attach Photo, Video, or Audio">📎</button>
+            <button type="button" class="btn-ghost" id="chatVoiceBtn" title="Record Voice Note">🎤</button>
+            <input type="text" id="chatInput" placeholder="Write a private message..." />
+            <button class="btn-primary" id="sendChatBtn">Send</button>
+          </div>
         </div>
       </div>
     </section>
@@ -358,8 +379,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, onSnapshot,
-      query, orderBy, doc, updateDoc, increment, serverTimestamp
+      getFirestore, collection, addDoc, onSnapshot, where,
+      query, orderBy, doc, setDoc, updateDoc, increment, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -395,6 +416,9 @@
     let currentFilter = "all";
     let directory = [];
     let marketItems = [];
+    let activeConvoId = null;
+    let unsubInbox = null;
+    let unsubMessages = null;
 
     const toast = (msg) => {
       const t = document.getElementById("toast");
@@ -427,16 +451,23 @@
       const loginBtn = document.getElementById("navLoginBtn");
       const regBtn = document.getElementById("navRegisterBtn");
       const logoutBtn = document.getElementById("logoutBtn");
+      if (unsubInbox) { unsubInbox(); unsubInbox = null; }
+      if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+
       if (user) {
         const display = user.displayName || user.email.split("@")[0];
         loginBtn.style.display = "none";
         regBtn.style.display = "none";
         logoutBtn.style.display = "inline-flex";
         logoutBtn.textContent = "Logout (" + display + ")";
+        subscribeInbox(user.uid);
       } else {
         loginBtn.style.display = "inline-flex";
         regBtn.style.display = "inline-flex";
         logoutBtn.style.display = "none";
+        document.getElementById("inboxList").innerHTML = `<div style="font-size:0.85rem;color:var(--muted);">Login to see your private chats.</div>`;
+        document.getElementById("chatBox").innerHTML = "";
+        activeConvoId = null;
       }
     });
 
@@ -497,6 +528,8 @@
       box.innerHTML = filtered.map(item => {
         const badgeText = item.status === "safe" ? "✅ Safe — Real Plug" : item.status === "warn" ? "⚠️ Be Careful" : "🚨 Scam Alert";
         const media = item.mediaURL ? renderMediaHTML(item.mediaURL, item.mediaType) : "";
+        const targetUid = item.addedBy || "admin";
+        const safeName = (item.name || "Seller").replace(/'/g, "");
         return `
           <div class="card">
             <div class="result-head">
@@ -511,7 +544,7 @@
             <div class="result-actions">
               <button class="btn-outline" onclick="voteDir('${item.id}', 'vouch')">👍 Vouch (${item.vouches || 0})</button>
               <button class="btn-outline" onclick="voteDir('${item.id}', 'flag')">🚩 Warn (${item.flags || 0})</button>
-              <button class="btn-ghost" onclick="openChatWith('${(item.name || "Seller").replace(/'/g, "")}')">💬 Chat</button>
+              <button class="btn-ghost" onclick="startPrivateChat('${targetUid}', '${safeName}')">💬 Private Chat</button>
             </div>
           </div>`;
       }).join("");
@@ -523,12 +556,6 @@
         await updateDoc(doc(db, "directory", id), type === "vouch" ? { vouches: increment(1) } : { flags: increment(1) });
         toast(type === "vouch" ? "Vouch saved live!" : "Warning saved live!");
       } catch (e) { toast("Could not save vote."); }
-    };
-
-    window.openChatWith = (name) => {
-      document.querySelector('[data-tab="chat"]').click();
-      document.getElementById("chatInput").value = `@${name} `;
-      document.getElementById("chatInput").focus();
     };
 
     // LIVE: Market
@@ -550,6 +577,8 @@
             ? `<video controls src="${m.mediaURL}"></video>`
             : `<img src="${m.mediaURL}" alt="${m.title}" />`;
         }
+        const targetUid = m.uid || "admin";
+        const safeName = (m.seller || "Seller").replace(/'/g, "");
         return `
           <div class="card">
             <div class="product-media">${visual}</div>
@@ -560,7 +589,7 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn-outline" onclick="voteMarket('${m.id}','vouch')">👍 ${m.vouches || 0}</button>
               <button class="btn-outline" onclick="voteMarket('${m.id}','flag')">🚩 ${m.flags || 0}</button>
-              <button class="btn-primary" onclick="openChatWith('${(m.seller || "Seller").replace(/'/g, "")}')">Chat</button>
+              <button class="btn-primary" onclick="startPrivateChat('${targetUid}', '${safeName}')">Chat Seller</button>
             </div>
           </div>`;
       }).join("");
@@ -574,27 +603,101 @@
       } catch (e) { toast("Could not save vote."); }
     };
 
-    // LIVE: Chat (Text + Photos + Videos + Voice Notes)
-    onSnapshot(query(collection(db, "messages"), orderBy("createdAt", "asc")), (snap) => {
-      const box = document.getElementById("chatBox");
-      if (snap.empty) {
-        box.innerHTML = `<div class="msg in">Welcome to SurePlug Live Chat! Send a message, photo, video, or voice note below.</div>`;
+    // PRIVATE 1-ON-1 CHAT SYSTEM
+    function subscribeInbox(myUid) {
+      const q = query(collection(db, "conversations"), where("participants", "array-contains", myUid));
+      unsubInbox = onSnapshot(q, (snap) => {
+        const list = document.getElementById("inboxList");
+        if (snap.empty) {
+          list.innerHTML = `<div style="font-size:0.85rem;color:var(--muted);">No private chats yet. Click 💬 Chat on a Market item or Check record to start one!</div>`;
+          return;
+        }
+        const convos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        convos.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+
+        list.innerHTML = convos.map(c => {
+          const otherUid = c.participants.find(p => p !== myUid) || myUid;
+          const otherName = (c.names && c.names[otherUid]) || "User";
+          const activeClass = c.id === activeConvoId ? "active" : "";
+          return `
+            <button type="button" class="inbox-item ${activeClass}" onclick="openConversation('${c.id}', '${otherName.replace(/'/g, "")}')">
+              <div class="inbox-name">${otherName}</div>
+              <div class="inbox-preview">${c.lastMessage || "New private chat"}</div>
+            </button>`;
+        }).join("");
+      });
+    }
+
+    window.startPrivateChat = async (otherUid, otherName) => {
+      if (!requireLogin()) return;
+      const myUid = currentUser.uid;
+      if (otherUid === myUid) {
+        toast("That is your own listing.");
         return;
       }
-      const myName = currentUser ? (currentUser.displayName || currentUser.email.split("@")[0]) : null;
-      box.innerHTML = snap.docs.map(d => {
-        const m = d.data();
-        const isMe = myName && m.sender === myName;
-        const media = m.mediaURL ? renderMediaHTML(m.mediaURL, m.mediaType, !!m.isAudio) : "";
-        return `<div class="msg ${isMe ? "out" : "in"}"><div class="msg-sender">${m.sender || "Guest"}</div>${m.text || ""}${media}</div>`;
-      }).join("");
-      box.scrollTop = box.scrollHeight;
+      const myName = currentUser.displayName || currentUser.email.split("@")[0];
+      const convoId = [myUid, otherUid].sort().join("__");
+
+      await setDoc(doc(db, "conversations", convoId), {
+        participants: [myUid, otherUid],
+        names: { [myUid]: myName, [otherUid]: otherName },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      document.querySelector('[data-tab="chat"]').click();
+      window.openConversation(convoId, otherName);
+    };
+
+    window.openConversation = (convoId, otherName) => {
+      activeConvoId = convoId;
+      document.getElementById("chatHeader").textContent = `🔒 Private chat with ${otherName}`;
+      if (unsubMessages) unsubMessages();
+
+      const msgQuery = query(collection(db, "conversations", convoId, "messages"), orderBy("createdAt", "asc"));
+      unsubMessages = onSnapshot(msgQuery, (snap) => {
+        const box = document.getElementById("chatBox");
+        if (snap.empty) {
+          box.innerHTML = `<div class="msg in">Start your private conversation with ${otherName}. Only you two can see this thread.</div>`;
+          return;
+        }
+        box.innerHTML = snap.docs.map(d => {
+          const m = d.data();
+          const isMe = m.uid === currentUser.uid;
+          const media = m.mediaURL ? renderMediaHTML(m.mediaURL, m.mediaType, !!m.isAudio) : "";
+          return `<div class="msg ${isMe ? "out" : "in"}"><div class="msg-sender">${isMe ? "You" : (m.sender || otherName)}</div>${m.text || ""}${media}</div>`;
+        }).join("");
+        box.scrollTop = box.scrollHeight;
+      });
+    };
+
+    async function sendPrivateMessage(payload, previewText) {
+      if (!requireLogin()) return;
+      if (!activeConvoId) return toast("Select a chat or click Chat on a seller first.");
+      const myName = currentUser.displayName || currentUser.email.split("@")[0];
+      await addDoc(collection(db, "conversations", activeConvoId, "messages"), {
+        sender: myName,
+        uid: currentUser.uid,
+        ...payload,
+        createdAt: serverTimestamp()
+      });
+      await updateDoc(doc(db, "conversations", activeConvoId), {
+        lastMessage: previewText,
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    document.getElementById("sendChatBtn").addEventListener("click", async () => {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      await sendPrivateMessage({ text }, text);
     });
 
-    // Attach media in Chat
+    // Attach media in Private Chat
     const chatMediaInput = document.getElementById("chatMediaInput");
     document.getElementById("chatAttachBtn").onclick = () => {
-      if (!requireLogin()) return;
+      if (!requireLogin() || !activeConvoId) return toast("Open a conversation first.");
       chatMediaInput.click();
     };
     chatMediaInput.onchange = async () => {
@@ -604,27 +707,19 @@
       try {
         const isAudio = file.type.startsWith("audio/");
         const uploaded = await uploadToCloudinary(file);
-        await addDoc(collection(db, "messages"), {
-          sender: currentUser.displayName || currentUser.email.split("@")[0],
-          uid: currentUser.uid,
-          text: "",
-          mediaURL: uploaded.url,
-          mediaType: uploaded.type,
-          isAudio,
-          createdAt: serverTimestamp()
-        });
+        await sendPrivateMessage({ text: "", mediaURL: uploaded.url, mediaType: uploaded.type, isAudio }, "📎 Media attachment");
         chatMediaInput.value = "";
-        toast("Media sent!");
+        toast("Sent privately!");
       } catch (e) { toast(e.message); }
     };
 
-    // Record Voice Note in Chat
+    // Record Voice Note in Private Chat
     let mediaRecorder = null;
     let audioChunks = [];
     const voiceBtn = document.getElementById("chatVoiceBtn");
 
     voiceBtn.onclick = async () => {
-      if (!requireLogin()) return;
+      if (!requireLogin() || !activeConvoId) return toast("Open a conversation first.");
       if (mediaRecorder && mediaRecorder.state === "recording") {
         mediaRecorder.stop();
         voiceBtn.classList.remove("recording");
@@ -643,15 +738,7 @@
           toast("Sending voice note...");
           try {
             const uploaded = await uploadToCloudinary(file);
-            await addDoc(collection(db, "messages"), {
-              sender: currentUser.displayName || currentUser.email.split("@")[0],
-              uid: currentUser.uid,
-              text: "🎤 Voice note",
-              mediaURL: uploaded.url,
-              mediaType: uploaded.type,
-              isAudio: true,
-              createdAt: serverTimestamp()
-            });
+            await sendPrivateMessage({ text: "🎤 Voice note", mediaURL: uploaded.url, mediaType: uploaded.type, isAudio: true }, "🎤 Voice note");
             toast("Voice note sent!");
           } catch (err) { toast(err.message); }
         };
@@ -661,20 +748,6 @@
         toast("Recording... tap ⏹ to send");
       } catch (err) { toast("Microphone permission denied."); }
     };
-
-    document.getElementById("sendChatBtn").addEventListener("click", async () => {
-      if (!requireLogin()) return;
-      const input = document.getElementById("chatInput");
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = "";
-      await addDoc(collection(db, "messages"), {
-        sender: currentUser.displayName || currentUser.email.split("@")[0],
-        uid: currentUser.uid,
-        text,
-        createdAt: serverTimestamp()
-      });
-    });
 
     // LIVE: Alerts
     onSnapshot(query(collection(db, "alerts"), orderBy("createdAt", "desc")), (snap) => {
