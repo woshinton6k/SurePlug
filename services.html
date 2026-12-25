@@ -173,25 +173,25 @@
 
   <main>
     <div class="test-note">
-      <strong>🪙 How Short Coin Works (1 Short Coin = $1 USD • 10% Platform Fee):</strong> When a job is accepted, the Short Coins move into <strong>Pending Short Coin</strong> until <strong>both</strong> the worker marks the job finished <strong>and</strong> the job poster confirms it. Once confirmed, 90% goes to the worker's wallet and 10% goes to SurePlug. <em>(Wallet funding is currently in Test Mode until you connect a live payment gateway.)</em>
+      <strong>🪙 How SureCoins Work (1 SureCoin = $1 USD • 10% Platform Fee):</strong> When a job is accepted, the SureCoins move into <strong>Pending SureCoins</strong> until <strong>both</strong> the worker marks the job finished <strong>and</strong> the job poster confirms it. Once confirmed, 90% goes to the worker's wallet and 10% goes to SurePlug. <em>(Wallet funding is currently in Test Mode until you connect a live payment gateway.)</em>
     </div>
 
     <!-- WALLET CARD -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
         <div>
-          <h3>Your Short Coin Wallet</h3>
-          <p style="font-size:0.84rem;color:var(--muted);">1 Short Coin = $1.00 USD. Fund your wallet to pay for errands, gigs, or manual work.</p>
+          <h3>Your SureCoins Wallet</h3>
+          <p style="font-size:0.84rem;color:var(--muted);">1 SureCoin = $1.00 USD. Fund your wallet to pay for errands, gigs, or manual work.</p>
         </div>
-        <button class="btn-primary" id="openFundBtn">+ Fund Short Coin</button>
+        <button class="btn-primary" id="openFundBtn">+ Fund SureCoins</button>
       </div>
       <div class="wallet-grid">
         <div class="stat-box">
-          <div class="stat-label">Available Short Coin</div>
+          <div class="stat-label">Available SureCoins</div>
           <div class="stat-val green" id="availBal">0.00 SC</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Pending Short Coin</div>
+          <div class="stat-label">Pending SureCoins</div>
           <div class="stat-val" id="escrowBal">0.00 SC</div>
         </div>
         <div class="stat-box">
@@ -206,7 +206,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
           <h2>Errands, Gigs &amp; Manual Work</h2>
-          <p style="font-size:0.86rem;color:var(--muted);">Post work you need done or accept an open job and get paid in Short Coin.</p>
+          <p style="font-size:0.86rem;color:var(--muted);">Post work you need done or accept an open job and get paid in SureCoins.</p>
         </div>
         <button class="btn-purple" id="openJobBtn">+ Post a Job / Errand</button>
       </div>
@@ -230,7 +230,7 @@
   <div class="modal-bg" id="jobModal">
     <div class="modal">
       <h2>Post a Job / Errand</h2>
-      <p>Your Short Coin budget is kept in Pending until both of you confirm the job is done.</p>
+      <p>Your SureCoins budget is kept in Pending until both of you confirm the job is done.</p>
       <div class="field">
         <label>Job / Errand Title</label>
         <input type="text" id="jobTitle" placeholder="e.g., Deliver parcel across town" />
@@ -249,7 +249,7 @@
         <input type="text" id="jobLocation" placeholder="e.g., Enugu, London, or Remote" />
       </div>
       <div class="field">
-        <label>Job Budget (Short Coin • 1 SC = $1)</label>
+        <label>Job Budget (SureCoins • 1 SC = $1)</label>
         <input type="number" id="jobAmount" min="1" step="0.01" placeholder="e.g., 50" />
         <div class="fee-box" id="feePreview">Enter budget to see the 90% worker payout &amp; 10% SurePlug fee.</div>
       </div>
@@ -271,15 +271,15 @@
   <!-- FUND WALLET MODAL (TEST MODE) -->
   <div class="modal-bg" id="fundModal">
     <div class="modal">
-      <h2>Fund Short Coin Wallet</h2>
-      <p>Test Mode: Add Short Coin instantly to test posting and paying for jobs (1 SC = $1 USD).</p>
+      <h2>Fund SureCoins Wallet</h2>
+      <p>Test Mode: Add SureCoins instantly to test posting and paying for jobs (1 SC = $1 USD).</p>
       <div class="field">
-        <label>Amount of Short Coin (SC)</label>
+        <label>Amount of SureCoins (SC)</label>
         <input type="number" id="fundAmount" min="1" step="0.01" value="100" />
       </div>
       <div class="modal-actions">
         <button class="btn-outline" id="closeFundBtn">Cancel</button>
-        <button class="btn-primary" id="submitFundBtn">Add Short Coin</button>
+        <button class="btn-primary" id="submitFundBtn">Add SureCoins</button>
       </div>
     </div>
   </div>
@@ -507,7 +507,7 @@
       toast("Job marked unavailable.");
     };
 
-    // Worker accepts open job -> Poster's Short Coin moves to Pending
+    // Worker accepts open job -> Poster's SureCoins move to Pending
     window.acceptJob = async (id) => {
       if (!requireLogin()) return;
       const job = jobs.find(j => j.id === id);
@@ -523,7 +523,7 @@
         available: increment(-Number(job.amount)),
         escrow: increment(Number(job.amount))
       });
-      toast(`Accepted! ${fmt(job.amount)} is now in Pending Short Coin.`);
+      toast(`Accepted! ${fmt(job.amount)} is now in Pending SureCoins.`);
     };
 
     // Worker marks work finished
@@ -571,7 +571,7 @@
     // Fund Wallet (Test Mode)
     document.getElementById("submitFundBtn").onclick = async () => {
       const amt = parseFloat(document.getElementById("fundAmount").value);
-      if (!amt || amt <= 0) return toast("Enter a valid Short Coin amount.");
+      if (!amt || amt <= 0) return toast("Enter a valid SureCoins amount.");
       await updateDoc(doc(db, "wallets", currentUser.uid), {
         available: increment(amt),
         updatedAt: serverTimestamp()
@@ -589,9 +589,9 @@
       const desc = document.getElementById("jobDesc").value.trim();
       const file = document.getElementById("jobMedia").files[0];
 
-      if (!title || !amount || amount <= 0) return toast("Enter a title and valid Short Coin budget.");
+      if (!title || !amount || amount <= 0) return toast("Enter a title and valid SureCoins budget.");
       if ((myWallet.available || 0) < amount) {
-        return toast(`Fund Short Coin first! You need ${fmt(amount)} available.`);
+        return toast(`Fund SureCoins first! You need ${fmt(amount)} available.`);
       }
 
       let mediaURL = "", mediaType = "";
