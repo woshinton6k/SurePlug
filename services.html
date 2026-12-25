@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SurePlug Services &amp; Escrow — Errands, Gigs &amp; Manual Work</title>
+  <link rel="icon" type="image/png" href="sureplug-logo.png" />
+  <style>
+    :root {
+      --bg: #f3effa;
+      --surface: #ffffff;
+      --surface-2: #e9e2f5;
+      --text: #374151;
+      --muted: #6b7280;
+      --border: #d8d0e8;
+      --primary: #8b5cf6;
+      --accent: #34d399;
+      --accent-soft: #d1fae5;
+      --accent-text: #065f46;
+      --purple-soft: #ede9fe;
+      --purple-text: #5b21b6;
+      --warn: #6b7280;
+      --warn-soft: #f3f4f6;
+      --danger: #ef4444;
+      --danger-soft: #fee2e2;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(107, 114, 128, 0.1);
+      --transition: 0.22s ease;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1e1b2e;
+      --surface: #28243d;
+      --surface-2: #342f4f;
+      --text: #f3f4f6;
+      --muted: #b8b3cc;
+      --border: #433d63;
+      --primary: #a78bfa;
+      --accent: #6ee7b7;
+      --accent-soft: rgba(110, 231, 183, 0.18);
+      --accent-text: #a7f3d0;
+      --purple-soft: rgba(167, 139, 250, 0.2);
+      --purple-text: #ddd6fe;
+      --warn: #9ca3af;
+      --warn-soft: rgba(156, 163, 175, 0.18);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); transition: background var(--transition), color var(--transition); min-height: 100vh; padding-bottom: 48px; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .nav-wrap {
+      max-width: 960px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    button, .btn {
+      cursor: pointer; border: none; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
+      padding: 9px 14px; transition: transform 0.12s ease, opacity var(--transition);
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    button:active, .btn:active { transform: scale(0.97); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); }
+    .btn-primary { background: var(--accent); color: #064e3b; }
+    .btn-purple { background: var(--purple-soft); color: var(--purple-text); border: 1px solid var(--primary); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    main { max-width: 960px; margin: 16px auto; padding: 0 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px;
+    }
+
+    .wallet-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--surface-2); border-radius: 12px; padding: 14px; border: 1px solid var(--border);
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; color: var(--purple-text); }
+    .stat-val.green { color: var(--accent-text); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+    }
+    .badge.open { background: var(--accent-soft); color: var(--accent-text); }
+    .badge.progress { background: var(--purple-soft); color: var(--purple-text); }
+    .badge.done { background: var(--warn-soft); color: var(--muted); }
+    .badge.closed { background: var(--danger-soft); color: #b91c1c; }
+
+    .job-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .job-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .job-price { font-size: 1.25rem; font-weight: 800; color: var(--accent-text); margin: 4px 0; }
+    .job-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
+    .job-media { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+    .job-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+      background: var(--surface-2); color: var(--muted); border: 1px solid transparent;
+    }
+    .chip.active { background: var(--purple-soft); color: var(--purple-text); border-color: var(--primary); }
+
+    .test-note {
+      background: var(--purple-soft); color: var(--purple-text); padding: 10px 12px;
+      border-radius: 10px; font-size: 0.82rem; margin-bottom: 14px; line-height: 1.45;
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(55, 65, 81, 0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius); padding: 22px;
+      width: 100%; max-width: 450px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal h2 { margin-bottom: 6px; color: var(--purple-text); }
+    .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
+    .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.85rem; font-weight: 600; }
+    input, textarea, select {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; font-size: 0.95rem; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--primary); }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+    .fee-box {
+      background: var(--accent-soft); color: var(--accent-text); padding: 10px 12px;
+      border-radius: 10px; font-size: 0.84rem; font-weight: 600; margin-top: 4px;
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--purple-text); color: #ffffff; padding: 10px 18px;
+      border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <a href="index.html" class="btn btn-ghost">← Home</a>
+        <img src="sureplug-logo.png" alt="SurePlug" style="height:36px;border-radius:6px;background:#fff;padding:2px 5px;" />
+        <span style="color:var(--purple-text);">Services</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-ghost" id="themeToggle" title="Toggle Theme">🌙</button>
+        <a href="login.html" class="btn btn-outline" id="navLoginBtn">Login</a>
+        <a href="register.html" class="btn btn-primary" id="navRegisterBtn">Register</a>
+        <button class="btn-ghost" id="logoutBtn" style="display:none;">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="test-note">
+      <strong>🔒 Escrow Protection (USD $ • 10% Platform Fee):</strong> When a job is funded, money is held in <strong>Pending Escrow</strong> until <strong>both</strong> the worker marks the job finished <strong>and</strong> the job poster confirms completion. Once confirmed, 90% goes to the worker's wallet and 10% goes to SurePlug. <em>(Wallet funding is currently in Test Mode until you connect Paystack/Flutterwave/Stripe.)</em>
+    </div>
+
+    <!-- WALLET CARD -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div>
+          <h3>Your SurePlug Wallet (USD)</h3>
+          <p style="font-size:0.84rem;color:var(--muted);">Fund your wallet to pay for errands, gigs, or manual work safely.</p>
+        </div>
+        <button class="btn-primary" id="openFundBtn">+ Fund Wallet ($)</button>
+      </div>
+      <div class="wallet-grid">
+        <div class="stat-box">
+          <div class="stat-label">Available Balance</div>
+          <div class="stat-val green" id="availBal">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Pending Escrow (Held)</div>
+          <div class="stat-val" id="escrowBal">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">SurePlug Fee</div>
+          <div class="stat-val">10%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEADER & FILTERS -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2>Errands, Gigs &amp; Manual Work</h2>
+          <p style="font-size:0.86rem;color:var(--muted);">Post work you need done or accept an open job and get paid via escrow.</p>
+        </div>
+        <button class="btn-purple" id="openJobBtn">+ Post a Job / Errand</button>
+      </div>
+      <div class="chips">
+        <button class="chip active" data-filter="all">All Jobs</button>
+        <button class="chip" data-filter="open">🟢 Open</button>
+        <button class="chip" data-filter="in_progress">🟣 In Progress</button>
+        <button class="chip" data-filter="worker_done">⏳ Awaiting Confirm</button>
+        <button class="chip" data-filter="completed">✅ Completed</button>
+        <button class="chip" data-filter="closed">🚫 Unavailable</button>
+      </div>
+    </div>
+
+    <!-- JOBS GRID -->
+    <div class="job-grid" id="jobsGrid">
+      <div class="card" style="text-align:center;color:var(--muted);">Loading live services &amp; gigs...</div>
+    </div>
+  </main>
+
+  <!-- POST JOB MODAL -->
+  <div class="modal-bg" id="jobModal">
+    <div class="modal">
+      <h2>Post a Job / Errand</h2>
+      <p>Budget is held safely in escrow (USD $) once you fund &amp; assign a worker.</p>
+      <div class="field">
+        <label>Job / Errand Title</label>
+        <input type="text" id="jobTitle" placeholder="e.g., Deliver parcel across town" />
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select id="jobCategory">
+          <option value="Errand">🏃 Errand / Delivery</option>
+          <option value="Manual Work">🔨 Manual / Handyman Work</option>
+          <option value="Digital Gig">💻 Digital / Online Gig</option>
+          <option value="Other">✨ Other Service</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Location (City / Remote)</label>
+        <input type="text" id="jobLocation" placeholder="e.g., Enugu, London, or Remote" />
+      </div>
+      <div class="field">
+        <label>Job Budget (USD $)</label>
+        <input type="number" id="jobAmount" min="1" step="0.01" placeholder="e.g., 50" />
+        <div class="fee-box" id="feePreview">Enter budget to see the 90% worker payout &amp; 10% SurePlug fee.</div>
+      </div>
+      <div class="field">
+        <label>Photo or Video (Optional)</label>
+        <input type="file" id="jobMedia" accept="image/*,video/*" />
+      </div>
+      <div class="field">
+        <label>Job Details</label>
+        <textarea id="jobDesc" rows="3" placeholder="Explain clearly what needs to be done..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closeJobBtn">Cancel</button>
+        <button class="btn-primary" id="submitJobBtn">Publish Job</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FUND WALLET MODAL (TEST MODE) -->
+  <div class="modal-bg" id="fundModal">
+    <div class="modal">
+      <h2>Fund Your Wallet (USD $)</h2>
+      <p>Test Mode: Add USD funds instantly to try out SurePlug Escrow. Live bank card/transfer gateway connects later.</p>
+      <div class="field">
+        <label>Amount to Add (USD $)</label>
+        <input type="number" id="fundAmount" min="1" step="0.01" value="100" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closeFundBtn">Cancel</button>
+        <button class="btn-primary" id="submitFundBtn">Add Test Funds</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot, query, orderBy,
+      doc, getDoc, setDoc, updateDoc, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDwQysL921NhTCssCbKwV5hvL80Qd9-ZGg",
+      authDomain: "sureplug-001.firebaseapp.com",
+      projectId: "sureplug-001",
+      storageBucket: "sureplug-001.firebasestorage.app",
+      messagingSenderId: "7933626874",
+      appId: "1:7933626874:web:bd48161e13642356c6fc43"
+    };
+
+    const CLOUDINARY_CLOUD_NAME = "wzuegkod";
+    const CLOUDINARY_PRESET = "SurePlug";
+    const PLATFORM_FEE_RATE = 0.10; // 10% SurePlug cut
+
+    async function uploadToCloudinary(file) {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_PRESET);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
+        method: "POST", body: formData
+      });
+      if (!res.ok) throw new Error("Media upload failed.");
+      const data = await res.json();
+      return { url: data.secure_url, type: data.resource_type };
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let currentFilter = "all";
+    let jobs = [];
+    let myWallet = { available: 0, escrow: 0 };
+    let unsubWallet = null;
+
+    const fmt = (n) => "$" + Number(n || 0).toFixed(2);
+
+    const toast = (msg) => {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2800);
+    };
+
+    function requireLogin() {
+      if (!currentUser) {
+        toast("Please login to continue...");
+        setTimeout(() => { window.location.href = "login.html"; }, 600);
+        return false;
+      }
+      return true;
+    }
+
+    // Theme
+    document.getElementById("themeToggle").addEventListener("click", (e) => {
+      const dark = document.body.getAttribute("data-theme") === "dark";
+      document.body.setAttribute("data-theme", dark ? "light" : "dark");
+      e.target.textContent = dark ? "🌙" : "☀️";
+    });
+
+    // Live fee preview in Post Job modal
+    document.getElementById("jobAmount").addEventListener("input", (e) => {
+      const amt = parseFloat(e.target.value) || 0;
+      const fee = amt * PLATFORM_FEE_RATE;
+      const payout = amt - fee;
+      document.getElementById("feePreview").textContent = amt > 0
+        ? `Worker gets: ${fmt(payout)} (90%) • SurePlug fee: ${fmt(fee)} (10%)`
+        : "Enter budget to see the 90% worker payout & 10% SurePlug fee.";
+    });
+
+    // Auth & Wallet listener
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      const loginBtn = document.getElementById("navLoginBtn");
+      const regBtn = document.getElementById("navRegisterBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (unsubWallet) { unsubWallet(); unsubWallet = null; }
+
+      if (user) {
+        loginBtn.style.display = "none";
+        regBtn.style.display = "none";
+        logoutBtn.style.display = "inline-flex";
+        logoutBtn.textContent = "Logout (" + (user.displayName || user.email.split("@")[0]) + ")";
+
+        const walletRef = doc(db, "wallets", user.uid);
+        const snap = await getDoc(walletRef);
+        if (!snap.exists()) {
+          await setDoc(walletRef, { available: 0, escrow: 0, updatedAt: serverTimestamp() });
+        }
+        unsubWallet = onSnapshot(walletRef, (wSnap) => {
+          myWallet = wSnap.exists() ? wSnap.data() : { available: 0, escrow: 0 };
+          document.getElementById("availBal").textContent = fmt(myWallet.available);
+          document.getElementById("escrowBal").textContent = fmt(myWallet.escrow);
+        });
+      } else {
+        loginBtn.style.display = "inline-flex";
+        regBtn.style.display = "inline-flex";
+        logoutBtn.style.display = "none";
+        document.getElementById("availBal").textContent = "$0.00";
+        document.getElementById("escrowBal").textContent = "$0.00";
+      }
+      renderJobs();
+    });
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      await signOut(auth);
+      toast("Logged out.");
+    };
+
+    // Filters
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentFilter = chip.dataset.filter;
+        renderJobs();
+      });
+    });
+
+    // Live Jobs
+    onSnapshot(query(collection(db, "services"), orderBy("createdAt", "desc")), (snap) => {
+      jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderJobs();
+    });
+
+    function renderJobs() {
+      const grid = document.getElementById("jobsGrid");
+      const filtered = jobs.filter(j => currentFilter === "all" || j.status === currentFilter);
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No jobs in this filter yet. Post the first errand or gig!</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(j => {
+        const isPoster = currentUser && currentUser.uid === j.posterUid;
+        const isWorker = currentUser && currentUser.uid === j.workerUid;
+        const media = j.mediaURL
+          ? (j.mediaType === "video" ? `<video controls src="${j.mediaURL}" class="job-media"></video>` : `<img src="${j.mediaURL}" class="job-media" />`)
+          : "";
+
+        let badgeClass = "open", badgeLabel = "🟢 Open";
+        if (j.status === "in_progress") { badgeClass = "progress"; badgeLabel = "🟣 In Progress (Escrow Held)"; }
+        if (j.status === "worker_done") { badgeClass = "progress"; badgeLabel = "⏳ Worker Finished — Confirm"; }
+        if (j.status === "completed") { badgeClass = "done"; badgeLabel = "✅ Completed & Paid"; }
+        if (j.status === "closed") { badgeClass = "closed"; badgeLabel = "🚫 No Longer Available"; }
+
+        const actions = [];
+        if (j.status === "open") {
+          if (isPoster) {
+            actions.push(`<button class="btn-danger" onclick="closeJob('${j.id}')">Mark Unavailable</button>`);
+          } else {
+            actions.push(`<button class="btn-primary" onclick="acceptJob('${j.id}')">Accept Job</button>`);
+            actions.push(`<button class="btn-ghost" onclick="chatUser('${j.posterUid}', '${(j.posterName || "Poster").replace(/'/g, "")}')">💬 Chat Poster</button>`);
+          }
+        } else if (j.status === "in_progress") {
+          if (isWorker) {
+            actions.push(`<button class="btn-primary" onclick="markWorkerDone('${j.id}')">Mark Work Finished</button>`);
+            actions.push(`<button class="btn-ghost" onclick="chatUser('${j.posterUid}', '${(j.posterName || "Poster").replace(/'/g, "")}')">💬 Chat Poster</button>`);
+          } else if (isPoster) {
+            actions.push(`<span class="badge progress">Worker: ${j.workerName || "Assigned"}</span>`);
+            actions.push(`<button class="btn-ghost" onclick="chatUser('${j.workerUid}', '${(j.workerName || "Worker").replace(/'/g, "")}')">💬 Chat Worker</button>`);
+          }
+        } else if (j.status === "worker_done") {
+          if (isPoster) {
+            actions.push(`<button class="btn-primary" onclick="confirmAndRelease('${j.id}')">Confirm Done &amp; Pay ${fmt(j.amount * 0.9)}</button>`);
+          } else if (isWorker) {
+            actions.push(`<span class="badge progress">Waiting for poster to confirm</span>`);
+          }
+        } else if (j.status === "completed") {
+          actions.push(`<span class="badge done">Paid ${fmt(j.amount * 0.9)} (Fee ${fmt(j.amount * 0.1)})</span>`);
+        }
+
+        return `
+          <div class="card">
+            ${media}
+            <div class="job-head">
+              <h3>${j.title}</h3>
+              <span class="badge ${badgeClass}">${badgeLabel}</span>
+            </div>
+            <div class="job-price">${fmt(j.amount)} USD</div>
+            <div class="job-meta">${j.category || "Service"} • ${j.location || "Flexible"} • By ${j.posterName || "User"}</div>
+            <p style="font-size:0.9rem;">${j.desc || ""}</p>
+            <div class="job-actions">${actions.join("")}</div>
+          </div>`;
+      }).join("");
+    }
+
+    // Open direct private chat on index.html
+    window.chatUser = async (otherUid, otherName) => {
+      if (!requireLogin()) return;
+      if (!otherUid || otherUid === currentUser.uid) return;
+      const myUid = currentUser.uid;
+      const myName = currentUser.displayName || currentUser.email.split("@")[0];
+      const convoId = [myUid, otherUid].sort().join("__");
+      const convoRef = doc(db, "conversations", convoId);
+      const snap = await getDoc(convoRef);
+      if (!snap.exists()) {
+        await setDoc(convoRef, {
+          participants: [myUid, otherUid],
+          names: { [myUid]: myName, [otherUid]: otherName },
+          lastMessage: "Started from Services",
+          updatedAt: serverTimestamp()
+        });
+      }
+      window.location.href = "index.html";
+    };
+
+    // Poster marks job no longer available
+    window.closeJob = async (id) => {
+      if (!requireLogin()) return;
+      await updateDoc(doc(db, "services", id), { status: "closed" });
+      toast("Job marked unavailable.");
+    };
+
+    // Worker accepts open job -> Poster's available balance moves to escrow (in Test Mode, checks poster's wallet)
+    window.acceptJob = async (id) => {
+      if (!requireLogin()) return;
+      const job = jobs.find(j => j.id === id);
+      if (!job || job.status !== "open") return;
+      const workerName = currentUser.displayName || currentUser.email.split("@")[0];
+      await updateDoc(doc(db, "services", id), {
+        status: "in_progress",
+        workerUid: currentUser.uid,
+        workerName,
+        acceptedAt: serverTimestamp()
+      });
+      await updateDoc(doc(db, "wallets", job.posterUid), {
+        available: increment(-Number(job.amount)),
+        escrow: increment(Number(job.amount))
+      });
+      toast(`Accepted! ${fmt(job.amount)} is now held in Escrow.`);
+    };
+
+    // Worker marks work finished
+    window.markWorkerDone = async (id) => {
+      if (!requireLogin()) return;
+      await updateDoc(doc(db, "services", id), {
+        status: "worker_done",
+        workerFinishedAt: serverTimestamp()
+      });
+      toast("Marked finished! Waiting for poster to confirm.");
+    };
+
+    // Poster confirms done -> Release 90% to worker, 10% platform fee to SurePlug
+    window.confirmAndRelease = async (id) => {
+      if (!requireLogin()) return;
+      const job = jobs.find(j => j.id === id);
+      if (!job || job.status !== "worker_done") return;
+      const amt = Number(job.amount);
+      const fee = amt * PLATFORM_FEE_RATE;
+      const workerPayout = amt - fee;
+
+      await updateDoc(doc(db, "services", id), {
+        status: "completed",
+        fee,
+        workerPayout,
+        completedAt: serverTimestamp()
+      });
+      await updateDoc(doc(db, "wallets", job.posterUid), {
+        escrow: increment(-amt)
+      });
+      await updateDoc(doc(db, "wallets", job.workerUid), {
+        available: increment(workerPayout)
+      });
+      toast(`Paid! ${fmt(workerPayout)} sent to worker (${fmt(fee)} SurePlug fee).`);
+    };
+
+    // Modals
+    const jobModal = document.getElementById("jobModal");
+    const fundModal = document.getElementById("fundModal");
+    document.getElementById("openJobBtn").onclick = () => { if (requireLogin()) jobModal.classList.add("open"); };
+    document.getElementById("closeJobBtn").onclick = () => jobModal.classList.remove("open");
+    document.getElementById("openFundBtn").onclick = () => { if (requireLogin()) fundModal.classList.add("open"); };
+    document.getElementById("closeFundBtn").onclick = () => fundModal.classList.remove("open");
+
+    // Fund Wallet (Test Mode)
+    document.getElementById("submitFundBtn").onclick = async () => {
+      const amt = parseFloat(document.getElementById("fundAmount").value);
+      if (!amt || amt <= 0) return toast("Enter a valid USD amount.");
+      await updateDoc(doc(db, "wallets", currentUser.uid), {
+        available: increment(amt),
+        updatedAt: serverTimestamp()
+      });
+      fundModal.classList.remove("open");
+      toast(`Added ${fmt(amt)} test funds to your wallet!`);
+    };
+
+    // Post New Job
+    document.getElementById("submitJobBtn").onclick = async () => {
+      const title = document.getElementById("jobTitle").value.trim();
+      const category = document.getElementById("jobCategory").value;
+      const location = document.getElementById("jobLocation").value.trim();
+      const amount = parseFloat(document.getElementById("jobAmount").value);
+      const desc = document.getElementById("jobDesc").value.trim();
+      const file = document.getElementById("jobMedia").files[0];
+
+      if (!title || !amount || amount <= 0) return toast("Enter a title and valid USD budget.");
+      if ((myWallet.available || 0) < amount) {
+        return toast(`Fund your wallet first! You need ${fmt(amount)} available.`);
+      }
+
+      let mediaURL = "", mediaType = "";
+      if (file) {
+        toast("Uploading media...");
+        try {
+          const uploaded = await uploadToCloudinary(file);
+          mediaURL = uploaded.url;
+          mediaType = uploaded.type;
+        } catch (err) { return toast(err.message); }
+      }
+
+      const posterName = currentUser.displayName || currentUser.email.split("@")[0];
+      await addDoc(collection(db, "services"), {
+        title, category, location: location || "Flexible", amount, desc,
+        mediaURL, mediaType, posterUid: currentUser.uid, posterName,
+        status: "open", createdAt: serverTimestamp()
+      });
+      jobModal.classList.remove("open");
+      document.getElementById("jobMedia").value = "";
+      toast("Job posted live to Services!");
+    };
+  </script>
+</body>
+</html>
