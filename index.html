@@ -224,7 +224,7 @@
 
   <nav class="tabs">
     <button class="tab-btn active" data-tab="check">🔍 Check</button>
-    <button class="tab-btn" data-tab="market">🛍️ Market</button>
+    <button class="tab-btn" id="marketServicesTab" type="button">🛍️ Market / Services</button>
     <button class="tab-btn" data-tab="chat">💬 Chat</button>
     <button class="tab-btn" data-tab="alerts">🔔 Alerts <span class="dot"></span></button>
   </nav>
@@ -373,8 +373,20 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- Market / Services Chooser Modal -->
+  <div class="modal-bg" id="chooseMarketModal">
+    <div class="modal" style="text-align:center;">
+      <h2>Choose a Section</h2>
+      <p>Buy verified goods or hire someone for errands, gigs, and manual work with USD Escrow.</p>
+      <div style="display:grid;gap:10px;margin-top:14px;">
+        <button class="btn-primary" id="goMarketBtn" style="padding:14px;">🛍️ Market (Buy &amp; Sell Goods)</button>
+        <a href="services.html" class="btn btn-outline" style="padding:14px;border-color:var(--primary);color:var(--purple-text);">🛠️ Services &amp; Gigs (Escrow • USD $)</a>
+        <button class="btn-ghost" id="closeChooseBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
 
+  <div class="toast" id="toast"></div>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -487,8 +499,8 @@
       e.target.textContent = dark ? "🌙" : "☀️";
     });
 
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    // Tabs (Check, Chat, Alerts)
+    document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -496,6 +508,18 @@
         document.getElementById("view-" + btn.dataset.tab).classList.add("active");
       });
     });
+
+    // Market / Services Pop-Up Chooser
+    const chooseModal = document.getElementById("chooseMarketModal");
+    document.getElementById("marketServicesTab").onclick = () => chooseModal.classList.add("open");
+    document.getElementById("closeChooseBtn").onclick = () => chooseModal.classList.remove("open");
+    document.getElementById("goMarketBtn").onclick = () => {
+      chooseModal.classList.remove("open");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("marketServicesTab").classList.add("active");
+      document.getElementById("view-market").classList.add("active");
+    };
 
     // Filter chips
     document.querySelectorAll(".chip").forEach(chip => {
