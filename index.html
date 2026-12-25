@@ -374,6 +374,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -414,6 +415,7 @@
     let currentUser = null;
     let currentFilter = "all";
     let directory = [];
+    let registeredUsers = [];
     let marketItems = [];
     let activeConvoId = null;
     let unsubInbox = null;
@@ -469,7 +471,6 @@
         activeConvoId = null;
       }
 
-      // Immediately refresh cards so "Your post" / "Your listing" shows properly
       renderResults();
       renderMarket();
     });
@@ -506,7 +507,7 @@
       });
     });
 
-    // LIVE: Directory
+    // LIVE: Directory (Reported & Vouched Records)
     onSnapshot(query(collection(db, "directory"), orderBy("createdAt", "desc")), (snap) => {
       directory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderResults();
@@ -514,21 +515,41 @@
       document.getElementById("resultsList").innerHTML = `<div class="card" style="text-align:center;color:var(--danger);">Firestore is not enabled yet.</div>`;
     });
 
+    // LIVE: Registered Users (so searching an email/phone/name finds real accounts too)
+    onSnapshot(collection(db, "users"), (snap) => {
+      registeredUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+      renderResults();
+    });
+
     function renderResults() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const rawQ = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cleanDigits = rawQ.replace(/\D/g, "");
       const box = document.getElementById("resultsList");
-      const filtered = directory.filter(item => {
+
+      // 1. Match Directory records
+      const filteredDir = directory.filter(item => {
         const matchFilter = currentFilter === "all" || item.status === currentFilter;
-        const matchQuery = !q || [item.name, item.phone, item.account, item.note].join(" ").toLowerCase().includes(q);
+        const haystack = [item.name, item.phone, item.email, item.account, item.note].join(" ").toLowerCase();
+        const itemDigits = String(item.phone || "").replace(/\D/g, "");
+        const matchQuery = !rawQ || haystack.includes(rawQ) || (cleanDigits.length >= 4 && itemDigits.includes(cleanDigits));
         return matchFilter && matchQuery;
       });
 
-      if (!filtered.length) {
-        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No record yet. Click "+ Add / Report a Business or Number" to add the first one!</div>`;
+      // 2. Match Registered Users (when searching or filter is "all" / "safe")
+      const filteredUsers = (rawQ && (currentFilter === "all" || currentFilter === "safe"))
+        ? registeredUsers.filter(u => {
+            const haystack = [u.name, u.email, u.phone].join(" ").toLowerCase();
+            const userDigits = String(u.phone || "").replace(/\D/g, "");
+            return haystack.includes(rawQ) || (cleanDigits.length >= 4 && userDigits.includes(cleanDigits));
+          })
+        : [];
+
+      if (!filteredDir.length && !filteredUsers.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No record found for "${rawQ || "this filter"}". Click "+ Add / Report a Business or Number" to add one!</div>`;
         return;
       }
 
-      box.innerHTML = filtered.map(item => {
+      const dirHTML = filteredDir.map(item => {
         const badgeText = item.status === "safe" ? "✅ Safe — Real Plug" : item.status === "warn" ? "⚠️ Be Careful" : "🚨 Scam Alert";
         const media = item.mediaURL ? renderMediaHTML(item.mediaURL, item.mediaType) : "";
         const targetUid = item.addedBy || "admin";
@@ -536,14 +557,14 @@
         const isMine = currentUser && item.addedBy && currentUser.uid === item.addedBy;
         const chatAction = isMine
           ? `<span class="badge warn">Your post</span>`
-          : `<button class="btn-ghost" onclick="startPrivateChat('${targetUid}', '${safeName}')">💬 Private Chat</button>`;
+          : `<button class="btn-primary" onclick="startPrivateChat('${targetUid}', '${safeName}')">💬 Private Chat</button>`;
 
         return `
           <div class="card">
             <div class="result-head">
               <div>
                 <h3>${item.name || "Unnamed"}</h3>
-                <div class="result-meta">${item.phone || ""} ${item.account ? "• " + item.account : ""}</div>
+                <div class="result-meta">${item.phone || ""} ${item.email ? "• " + item.email : ""} ${item.account ? "• " + item.account : ""}</div>
               </div>
               <span class="badge ${item.status || "warn"}">${badgeText}</span>
             </div>
@@ -556,6 +577,37 @@
             </div>
           </div>`;
       }).join("");
+
+      const usersHTML = filteredUsers.map(u => {
+        const safeName = (u.name || u.email || "User").replace(/'/g, "");
+        const isMine = currentUser && currentUser.uid === u.uid;
+        const chatAction = isMine
+          ? `<span class="badge warn">Your account</span>`
+          : `<button class="btn-primary" onclick="startPrivateChat('${u.uid}', '${safeName}')">💬 Private Chat</button>`;
+        const avatar = u.photoURL
+          ? `<img src="${u.photoURL}" alt="${u.name}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);" />`
+          : "";
+
+        return `
+          <div class="card">
+            <div class="result-head">
+              <div style="display:flex;align-items:center;gap:10px;">
+                ${avatar}
+                <div>
+                  <h3>${u.name || "Registered User"}</h3>
+                  <div class="result-meta">${u.phone || ""} ${u.email ? "• " + u.email : ""}</div>
+                </div>
+              </div>
+              <span class="badge safe">✅ Registered Account</span>
+            </div>
+            <p style="font-size:0.88rem;color:var(--muted);">Verified member registered on SurePlug.</p>
+            <div class="result-actions">
+              ${chatAction}
+            </div>
+          </div>`;
+      }).join("");
+
+      box.innerHTML = usersHTML + dirHTML;
     }
 
     window.voteDir = async (id, type) => {
