@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SurePlug Admin Dashboard</title>
+  <link rel="icon" type="image/png" href="sureplug-logo.png" />
+  <style>
+    :root {
+      --bg: #f3effa;
+      --surface: #ffffff;
+      --surface-2: #e9e2f5;
+      --text: #374151;
+      --muted: #6b7280;
+      --border: #d8d0e8;
+      --primary: #8b5cf6;
+      --accent: #34d399;
+      --accent-soft: #d1fae5;
+      --accent-text: #065f46;
+      --purple-soft: #ede9fe;
+      --purple-text: #5b21b6;
+      --warn: #6b7280;
+      --warn-soft: #f3f4f6;
+      --danger: #ef4444;
+      --danger-soft: #fee2e2;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(107, 114, 128, 0.1);
+      --transition: 0.22s ease;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1e1b2e;
+      --surface: #28243d;
+      --surface-2: #342f4f;
+      --text: #f3f4f6;
+      --muted: #b8b3cc;
+      --border: #433d63;
+      --primary: #a78bfa;
+      --accent: #6ee7b7;
+      --accent-soft: rgba(110, 231, 183, 0.18);
+      --accent-text: #a7f3d0;
+      --purple-soft: rgba(167, 139, 250, 0.2);
+      --purple-text: #ddd6fe;
+      --warn: #9ca3af;
+      --warn-soft: rgba(156, 163, 175, 0.18);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); transition: background var(--transition), color var(--transition); min-height: 100vh; padding-bottom: 48px; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .nav-wrap {
+      max-width: 1080px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--purple-text); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    button, .btn {
+      cursor: pointer; border: none; border-radius: 10px; font-weight: 600; font-size: 0.86rem;
+      padding: 8px 13px; transition: transform 0.12s ease, opacity var(--transition);
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    button:active, .btn:active { transform: scale(0.97); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); }
+    .btn-primary { background: var(--accent); color: #064e3b; }
+    .btn-purple { background: var(--purple-soft); color: var(--purple-text); border: 1px solid var(--primary); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    main { max-width: 1080px; margin: 16px auto; padding: 0 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-val { font-size: 1.6rem; font-weight: 800; margin-top: 4px; color: var(--purple-text); }
+    .stat-val.green { color: var(--accent-text); }
+
+    .tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 12px; font-weight: 700;
+    }
+    .tab-btn.active {
+      background: var(--purple-soft); color: var(--purple-text); border-color: var(--primary);
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .row-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .row-item:last-child { border-bottom: none; }
+    .row-meta { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    }
+    .badge.safe { background: var(--accent-soft); color: var(--accent-text); }
+    .badge.warn { background: var(--warn-soft); color: var(--muted); }
+    .badge.scam { background: var(--danger-soft); color: #b91c1c; }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(55, 65, 81, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius); padding: 22px;
+      width: 100%; max-width: 420px;
+    }
+    .modal h2 { margin-bottom: 6px; color: var(--purple-text); }
+    .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
+    .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.85rem; font-weight: 600; }
+    input, select, textarea {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.94rem; outline: none;
+    }
+    .dur-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+    #lockScreen {
+      max-width: 460px; margin: 72px auto; text-align: center;
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--purple-text); color: #ffffff; padding: 10px 18px;
+      border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <a href="index.html" class="btn btn-ghost">← Site</a>
+        <img src="sureplug-logo.png" alt="SurePlug" style="height:34px;border-radius:6px;background:#fff;padding:2px 5px;" />
+        <span>Admin Panel</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-ghost" id="themeToggle" title="Toggle Theme">🌙</button>
+        <button class="btn-ghost" id="logoutBtn" style="display:none;">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ACCESS DENIED / LOGIN SCREEN -->
+    <div class="card" id="lockScreen">
+      <h2 style="color:var(--purple-text);margin-bottom:8px;">Admin Access Only</h2>
+      <p id="lockMsg" style="color:var(--muted);font-size:0.92rem;margin-bottom:16px;">Checking admin credentials...</p>
+      <a href="login.html" class="btn btn-primary">Go to Login</a>
+    </div>
+
+    <!-- MAIN DASHBOARD (ONLY SHOWN TO ADMIN) -->
+    <div id="adminApp" style="display:none;">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Platform Fees Earned (10%)</div>
+          <div class="stat-val green" id="statRevenue">§0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Registered Users</div>
+          <div class="stat-val" id="statUsers">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Service Jobs</div>
+          <div class="stat-val" id="statJobs">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Market Listings</div>
+          <div class="stat-val" id="statMarket">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Pending Withdrawals</div>
+          <div class="stat-val" id="statPendingWd">0</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="users">👥 Users</button>
+        <button class="tab-btn" data-tab="withdrawals">🏦 Withdrawals</button>
+        <button class="tab-btn" data-tab="moderation">🧹 Moderation</button>
+      </div>
+
+      <!-- USERS TAB -->
+      <section class="view active card" id="view-users">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <h3>Registered Users</h3>
+          <input type="text" id="userSearch" placeholder="Search name, email, or phone..." style="min-width:240px;" />
+        </div>
+        <div id="usersList">Loading users...</div>
+      </section>
+
+      <!-- WITHDRAWALS TAB -->
+      <section class="view card" id="view-withdrawals">
+        <h3 style="margin-bottom:12px;">Bank Withdrawal Requests</h3>
+        <div id="withdrawalsList">Loading withdrawals...</div>
+      </section>
+
+      <!-- MODERATION TAB -->
+      <section class="view" id="view-moderation">
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Market Listings</h3>
+          <div id="modMarketList"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Service Jobs &amp; Errands</h3>
+          <div id="modServicesList"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Directory Reports</h3>
+          <div id="modDirList"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- SUSPEND USER MODAL -->
+  <div class="modal-bg" id="suspendModal">
+    <div class="modal">
+      <h2>Suspend User</h2>
+      <p id="suspendTargetName">Restrict this account's access for a chosen duration.</p>
+      <div class="field">
+        <label>Duration</label>
+        <div class="dur-row">
+          <input type="number" id="suspAmount" min="1" value="24" />
+          <select id="suspUnit">
+            <option value="hours">Hours</option>
+            <option value="days">Days</option>
+            <option value="months">Months</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Reason (Optional)</label>
+        <textarea id="suspReason" rows="2" placeholder="e.g., Suspicious scam activity or spam"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closeSuspendBtn">Cancel</button>
+        <button class="btn-danger" id="confirmSuspendBtn">Apply Suspension</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    // Admin owner email
+    const ADMIN_EMAIL = "hotwosh@gmail.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDwQysL921NhTCssCbKwV5hvL80Qd9-ZGg",
+      authDomain: "sureplug-001.firebaseapp.com",
+      projectId: "sureplug-001",
+      storageBucket: "sureplug-001.firebasestorage.app",
+      messagingSenderId: "7933626874",
+      appId: "1:7933626874:web:bd48161e13642356c6fc43"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let allUsers = [];
+    let suspendUid = null;
+
+    const toast = (msg) => {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2800);
+    };
+
+    // Theme toggle
+    document.getElementById("themeToggle").addEventListener("click", (e) => {
+      const dark = document.body.getAttribute("data-theme") === "dark";
+      document.body.setAttribute("data-theme", dark ? "light" : "dark");
+      e.target.textContent = dark ? "🌙" : "☀️";
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Auth gate
+    onAuthStateChanged(auth, (user) => {
+      const lock = document.getElementById("lockScreen");
+      const lockMsg = document.getElementById("lockMsg");
+      const appEl = document.getElementById("adminApp");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      if (!user) {
+        lock.style.display = "block";
+        appEl.style.display = "none";
+        logoutBtn.style.display = "none";
+        lockMsg.textContent = "Please sign in with the admin account to view this dashboard.";
+        return;
+      }
+
+      logoutBtn.style.display = "inline-flex";
+      if ((user.email || "").toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        lock.style.display = "block";
+        appEl.style.display = "none";
+        lockMsg.textContent = `Access denied for ${user.email}. Only the platform owner can open this page.`;
+        return;
+      }
+
+      lock.style.display = "none";
+      appEl.style.display = "block";
+      initAdminStreams();
+    });
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      await signOut(auth);
+      toast("Logged out.");
+    };
+
+    function initAdminStreams() {
+      // 1. Registered Users
+      onSnapshot(collection(db, "users"), (snap) => {
+        allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+        document.getElementById("statUsers").textContent = allUsers.length;
+        renderUsers();
+      });
+
+      // 2. Withdrawals
+      onSnapshot(collection(db, "withdrawals"), (snap) => {
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        const pendingCount = rows.filter(r => r.status !== "Paid").length;
+        document.getElementById("statPendingWd").textContent = pendingCount;
+
+        const list = document.getElementById("withdrawalsList");
+        if (!rows.length) {
+          list.innerHTML = `<div class="row-meta">No withdrawal requests yet.</div>`;
+          return;
+        }
+        list.innerHTML = rows.map(r => `
+          <div class="row-item">
+            <div>
+              <strong>§${Number(r.amountSC || 0).toFixed(2)} → ${r.convertedText || r.currency}</strong>
+              <div class="row-meta">${r.bank || ""} • ${r.account || ""} • ${r.holder || ""}</div>
+            </div>
+            <div class="row-actions">
+              <span class="badge ${r.status === "Paid" ? "safe" : "warn"}">${r.status || "Pending Payout"}</span>
+              ${r.status !== "Paid" ? `<button class="btn-primary" onclick="markPaid('${r.id}')">Mark Paid</button>` : ""}
+            </div>
+          </div>
+        `).join("");
+      });
+
+      // 3. Service Jobs & Total 10% Platform Fee Revenue
+      onSnapshot(collection(db, "services"), (snap) => {
+        const jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        document.getElementById("statJobs").textContent = jobs.length;
+        const totalFees = jobs.reduce((sum, j) => sum + Number(j.fee || 0), 0);
+        document.getElementById("statRevenue").textContent = "§" + totalFees.toFixed(2);
+
+        const list = document.getElementById("modServicesList");
+        if (!jobs.length) {
+          list.innerHTML = `<div class="row-meta">No service jobs posted yet.</div>`;
+          return;
+        }
+        list.innerHTML = jobs.map(j => `
+          <div class="row-item">
+            <div>
+              <strong>${j.title || "Untitled Job"}</strong>
+              <div class="row-meta">§${Number(j.amount || 0).toFixed(2)} • ${j.status || "open"} • By ${j.posterName || "User"}</div>
+            </div>
+            <button class="btn-danger" onclick="deleteDocItem('services', '${j.id}')">Delete</button>
+          </div>
+        `).join("");
+      });
+
+      // 4. Market Listings
+      onSnapshot(collection(db, "market"), (snap) => {
+        const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        document.getElementById("statMarket").textContent = items.length;
+        const list = document.getElementById("modMarketList");
+        if (!items.length) {
+          list.innerHTML = `<div class="row-meta">No market listings yet.</div>`;
+          return;
+        }
+        list.innerHTML = items.map(m => `
+          <div class="row-item">
+            <div>
+              <strong>${m.title || "Untitled"}</strong>
+              <div class="row-meta">${m.price || ""} • Seller: ${m.seller || "User"}</div>
+            </div>
+            <button class="btn-danger" onclick="deleteDocItem('market', '${m.id}')">Delete</button>
+          </div>
+        `).join("");
+      });
+
+      // 5. Directory Reports
+      onSnapshot(collection(db, "directory"), (snap) => {
+        const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = document.getElementById("modDirList");
+        if (!items.length) {
+          list.innerHTML = `<div class="row-meta">No directory reports yet.</div>`;
+          return;
+        }
+        list.innerHTML = items.map(d => `
+          <div class="row-item">
+            <div>
+              <strong>${d.name || "Unnamed"}</strong>
+              <div class="row-meta">${d.phone || ""} • Status: ${d.status || "warn"}</div>
+            </div>
+            <button class="btn-danger" onclick="deleteDocItem('directory', '${d.id}')">Delete</button>
+          </div>
+        `).join("");
+      });
+    }
+
+    function renderUsers() {
+      const q = document.getElementById("userSearch").value.trim().toLowerCase();
+      const filtered = allUsers.filter(u =>
+        !q || [u.name, u.email, u.phone].join(" ").toLowerCase().includes(q)
+      );
+      const list = document.getElementById("usersList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="row-meta">No matching users found.</div>`;
+        return;
+      }
+
+      const now = Date.now();
+      list.innerHTML = filtered.map(u => {
+        const suspMs = Number(u.suspendedUntilMs || 0);
+        const isSuspended = suspMs > now;
+        const suspText = isSuspended
+          ? `Suspended until ${new Date(suspMs).toLocaleString()}`
+          : "Active";
+
+        const safeName = (u.name || u.email || "User").replace(/'/g, "");
+        return `
+          <div class="row-item">
+            <div>
+              <strong>${u.name || "Unnamed User"}</strong>
+              <div class="row-meta">${u.email || ""} ${u.phone ? "• " + u.phone : ""}</div>
+              ${isSuspended && u.suspensionReason ? `<div class="row-meta" style="color:#b91c1c;">Reason: ${u.suspensionReason}</div>` : ""}
+            </div>
+            <div class="row-actions">
+              <span class="badge ${isSuspended ? "scam" : "safe"}">${suspText}</span>
+              ${isSuspended
+                ? `<button class="btn-primary" onclick="unsuspendUser('${u.uid}')">Unsuspend</button>`
+                : `<button class="btn-purple" onclick="openSuspendModal('${u.uid}', '${safeName}')">Suspend</button>`}
+              <button class="btn-danger" onclick="deleteUser('${u.uid}', '${safeName}')">Delete Profile</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("userSearch").addEventListener("input", renderUsers);
+
+    // Suspend Modal logic
+    const suspendModal = document.getElementById("suspendModal");
+    window.openSuspendModal = (uid, name) => {
+      suspendUid = uid;
+      document.getElementById("suspendTargetName").textContent = `Suspend ${name} for a chosen period.`;
+      suspendModal.classList.add("open");
+    };
+    document.getElementById("closeSuspendBtn").onclick = () => suspendModal.classList.remove("open");
+
+    document.getElementById("confirmSuspendBtn").onclick = async () => {
+      if (!suspendUid) return;
+      const amt = Math.max(1, parseInt(document.getElementById("suspAmount").value, 10) || 1);
+      const unit = document.getElementById("suspUnit").value;
+      const reason = document.getElementById("suspReason").value.trim();
+
+      let ms = amt * 60 * 60 * 1000; // hours
+      if (unit === "days") ms = amt * 24 * 60 * 60 * 1000;
+      if (unit === "months") ms = amt * 30 * 24 * 60 * 60 * 1000;
+
+      const suspendedUntilMs = Date.now() + ms;
+      await updateDoc(doc(db, "users", suspendUid), {
+        suspendedUntilMs,
+        suspensionReason: reason || "Suspended by Admin",
+        updatedAt: serverTimestamp()
+      });
+      suspendModal.classList.remove("open");
+      document.getElementById("suspReason").value = "";
+      toast(`User suspended for ${amt} ${unit}.`);
+    };
+
+    window.unsuspendUser = async (uid) => {
+      await updateDoc(doc(db, "users", uid), {
+        suspendedUntilMs: 0,
+        suspensionReason: "",
+        updatedAt: serverTimestamp()
+      });
+      toast("User unsuspended.");
+    };
+
+    window.deleteUser = async (uid, name) => {
+      if (!confirm(`Permanently delete ${name}'s profile from SurePlug?`)) return;
+      await deleteDoc(doc(db, "users", uid));
+      toast(`${name}'s profile deleted.`);
+    };
+
+    window.markPaid = async (wdId) => {
+      await updateDoc(doc(db, "withdrawals", wdId), {
+        status: "Paid",
+        paidAt: serverTimestamp()
+      });
+      toast("Withdrawal marked as Paid!");
+    };
+
+    window.deleteDocItem = async (colName, id) => {
+      if (!confirm("Delete this item permanently?")) return;
+      await deleteDoc(doc(db, colName, id));
+      toast("Deleted.");
+    };
+  </script>
+</body>
+</html>
