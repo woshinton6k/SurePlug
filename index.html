@@ -305,6 +305,12 @@
     </section>
   </main>
 
+  <footer style="text-align:center;margin-top:32px;font-size:0.84rem;color:var(--muted);padding:12px 16px;">
+    <a href="privacy.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Privacy Policy</a> •
+    <a href="terms.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Terms of Service</a> •
+    <a href="contact.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Contact</a>
+  </footer>
+
   <!-- Add / Report Modal -->
   <div class="modal-bg" id="reportModal">
     <div class="modal">
@@ -377,10 +383,10 @@
   <div class="modal-bg" id="chooseMarketModal">
     <div class="modal" style="text-align:center;">
       <h2>Choose a Section</h2>
-      <p>Buy verified goods or hire someone for errands, gigs, and manual work using SureCoins (1 SC = $1).</p>
+      <p>Buy verified goods or hire someone for errands, gigs, and manual work using SureCoins (§1 = $1).</p>
       <div style="display:grid;gap:10px;margin-top:14px;">
         <button class="btn-primary" id="goMarketBtn" style="padding:14px;">🛍️ Market (Buy &amp; Sell Goods)</button>
-        <a href="services.html" class="btn btn-outline" style="padding:14px;border-color:var(--primary);color:var(--purple-text);">🛠️ Services &amp; Gigs (SureCoins • 1 SC = $1)</a>
+        <a href="services.html" class="btn btn-outline" style="padding:14px;border-color:var(--primary);color:var(--purple-text);">🛠️ Services &amp; Gigs (SureCoins • §1 = $1)</a>
         <button class="btn-ghost" id="closeChooseBtn">Cancel</button>
       </div>
     </div>
@@ -391,8 +397,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, onSnapshot, where,
-      query, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp
+      getFirestore, collection, addDoc, onSnapshot, query, where, orderBy,
+      doc, getDoc, setDoc, updateDoc, increment, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -412,10 +418,9 @@
       formData.append("file", file);
       formData.append("upload_preset", CLOUDINARY_PRESET);
       const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
-        method: "POST",
-        body: formData
+        method: "POST", body: formData
       });
-      if (!res.ok) throw new Error("Upload failed. Check your Cloudinary Cloud Name and Unsigned preset.");
+      if (!res.ok) throw new Error("Media upload failed.");
       const data = await res.json();
       return { url: data.secure_url, type: data.resource_type };
     }
@@ -426,17 +431,40 @@
 
     let currentUser = null;
     let currentFilter = "all";
-    let directory = [];
-    let registeredUsers = [];
-    let marketItems = [];
+    let records = [];
+    let products = [];
     let activeConvoId = null;
     let unsubInbox = null;
     let unsubMessages = null;
+    let mySuspension = { active: false, until: 0, reason: "" };
+
+    async function checkMySuspension(uid) {
+      try {
+        const uSnap = await getDoc(doc(db, "users", uid));
+        if (!uSnap.exists()) return;
+        const data = uSnap.data();
+        const until = Number(data.suspendedUntilMs || 0);
+        if (until > Date.now()) {
+          mySuspension = { active: true, until, reason: data.suspensionReason || "Suspended by Admin" };
+        } else {
+          mySuspension = { active: false, until: 0, reason: "" };
+        }
+      } catch (e) {}
+    }
+
+    function blockIfSuspended() {
+      if (mySuspension.active) {
+        const dateStr = new Date(mySuspension.until).toLocaleString();
+        toast(`Account suspended until ${dateStr}.`);
+        return true;
+      }
+      return false;
+    }
 
     const toast = (msg) => {
       const t = document.getElementById("toast");
       t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2600);
+      setTimeout(() => t.classList.remove("show"), 2800);
     };
 
     function requireLogin() {
@@ -445,20 +473,42 @@
         setTimeout(() => { window.location.href = "login.html"; }, 600);
         return false;
       }
+      if (blockIfSuspended()) return false;
       return true;
     }
 
-    function renderMediaHTML(url, type, isAudioHint = false) {
-      if (!url) return "";
-      if (type === "video") {
-        if (isAudioHint) return `<audio controls src="${url}"></audio>`;
-        return `<video controls src="${url}" class="evidence-media"></video>`;
-      }
-      if (type === "raw" || isAudioHint) return `<audio controls src="${url}"></audio>`;
-      return `<img src="${url}" alt="Uploaded media" class="evidence-media" />`;
+    // Theme toggle
+    document.getElementById("themeToggle").addEventListener("click", (e) => {
+      const dark = document.body.getAttribute("data-theme") === "dark";
+      document.body.setAttribute("data-theme", dark ? "light" : "dark");
+      e.target.textContent = dark ? "🌙" : "☀️";
+    });
+
+    // Tab switching
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (btn) btn.classList.add("active");
+      const view = document.getElementById("view-" + tabName);
+      if (view) view.classList.add("active");
     }
 
-    // Auth state listener
+    document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Market / Services chooser modal
+    const chooseModal = document.getElementById("chooseMarketModal");
+    document.getElementById("marketServicesTab").onclick = () => chooseModal.classList.add("open");
+    document.getElementById("closeChooseBtn").onclick = () => chooseModal.classList.remove("open");
+    document.getElementById("goMarketBtn").onclick = () => {
+      chooseModal.classList.remove("open");
+      switchTab("market");
+      document.getElementById("marketServicesTab").classList.add("active");
+    };
+
+    // Auth state
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
       const loginBtn = document.getElementById("navLoginBtn");
@@ -468,60 +518,29 @@
       if (unsubMessages) { unsubMessages(); unsubMessages = null; }
 
       if (user) {
-        const display = user.displayName || user.email.split("@")[0];
+        checkMySuspension(user.uid);
         loginBtn.style.display = "none";
         regBtn.style.display = "none";
         logoutBtn.style.display = "inline-flex";
-        logoutBtn.textContent = "Logout (" + display + ")";
-        subscribeInbox(user.uid);
+        logoutBtn.textContent = "Logout (" + (user.displayName || user.email.split("@")[0]) + ")";
+        loadInbox(user.uid);
       } else {
+        mySuspension = { active: false, until: 0, reason: "" };
         loginBtn.style.display = "inline-flex";
         regBtn.style.display = "inline-flex";
         logoutBtn.style.display = "none";
         document.getElementById("inboxList").innerHTML = `<div style="font-size:0.85rem;color:var(--muted);">Login to see your private chats.</div>`;
         document.getElementById("chatBox").innerHTML = "";
-        activeConvoId = null;
+        document.getElementById("chatHeader").textContent = "🔒 Select a conversation or click 💬 Chat on any seller/business.";
       }
-
-      renderResults();
-      renderMarket();
     });
 
     document.getElementById("logoutBtn").onclick = async () => {
       await signOut(auth);
-      toast("You have logged out.");
+      toast("Logged out.");
     };
 
-    // Theme toggle
-    document.getElementById("themeToggle").addEventListener("click", (e) => {
-      const dark = document.body.getAttribute("data-theme") === "dark";
-      document.body.setAttribute("data-theme", dark ? "light" : "dark");
-      e.target.textContent = dark ? "🌙" : "☀️";
-    });
-
-    // Tabs (Check, Chat, Alerts)
-    document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById("view-" + btn.dataset.tab).classList.add("active");
-      });
-    });
-
-    // Market / Services Pop-Up Chooser
-    const chooseModal = document.getElementById("chooseMarketModal");
-    document.getElementById("marketServicesTab").onclick = () => chooseModal.classList.add("open");
-    document.getElementById("closeChooseBtn").onclick = () => chooseModal.classList.remove("open");
-    document.getElementById("goMarketBtn").onclick = () => {
-      chooseModal.classList.remove("open");
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-      document.getElementById("marketServicesTab").classList.add("active");
-      document.getElementById("view-market").classList.add("active");
-    };
-
-    // Filter chips
+    // Directory search & filters
     document.querySelectorAll(".chip").forEach(chip => {
       chip.addEventListener("click", () => {
         document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
@@ -531,187 +550,125 @@
       });
     });
 
-    // LIVE: Directory (Reported & Vouched Records)
-    onSnapshot(query(collection(db, "directory"), orderBy("createdAt", "desc")), (snap) => {
-      directory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderResults();
-    }, () => {
-      document.getElementById("resultsList").innerHTML = `<div class="card" style="text-align:center;color:var(--danger);">Firestore is not enabled yet.</div>`;
-    });
+    document.getElementById("searchBtn").addEventListener("click", renderResults);
+    document.getElementById("searchInput").addEventListener("input", renderResults);
 
-    // LIVE: Registered Users (so searching an email/phone/name finds real accounts too)
-    onSnapshot(collection(db, "users"), (snap) => {
-      registeredUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    onSnapshot(query(collection(db, "directory"), orderBy("createdAt", "desc")), (snap) => {
+      records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderResults();
+      renderAlerts();
     });
 
     function renderResults() {
-      const rawQ = document.getElementById("searchInput").value.trim().toLowerCase();
-      const cleanDigits = rawQ.replace(/\D/g, "");
-      const box = document.getElementById("resultsList");
-
-      // 1. Match Directory records
-      const filteredDir = directory.filter(item => {
-        const matchFilter = currentFilter === "all" || item.status === currentFilter;
-        const haystack = [item.name, item.phone, item.email, item.account, item.note].join(" ").toLowerCase();
-        const itemDigits = String(item.phone || "").replace(/\D/g, "");
-        const matchQuery = !rawQ || haystack.includes(rawQ) || (cleanDigits.length >= 4 && itemDigits.includes(cleanDigits));
-        return matchFilter && matchQuery;
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const list = document.getElementById("resultsList");
+      const filtered = records.filter(r => {
+        const matchFilter = currentFilter === "all" || r.status === currentFilter;
+        const matchQ = !q || [r.name, r.phone, r.account, r.note].join(" ").toLowerCase().includes(q);
+        return matchFilter && matchQ;
       });
 
-      // 2. Match Registered Users (when searching or filter is "all" / "safe")
-      const filteredUsers = (rawQ && (currentFilter === "all" || currentFilter === "safe"))
-        ? registeredUsers.filter(u => {
-            const haystack = [u.name, u.email, u.phone].join(" ").toLowerCase();
-            const userDigits = String(u.phone || "").replace(/\D/g, "");
-            return haystack.includes(rawQ) || (cleanDigits.length >= 4 && userDigits.includes(cleanDigits));
-          })
-        : [];
-
-      if (!filteredDir.length && !filteredUsers.length) {
-        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No record found for "${rawQ || "this filter"}". Click "+ Add / Report a Business or Number" to add one!</div>`;
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No matching records found. You can add or report one above!</div>`;
         return;
       }
 
-      const dirHTML = filteredDir.map(item => {
-        const badgeText = item.status === "safe" ? "✅ Safe — Real Plug" : item.status === "warn" ? "⚠️ Be Careful" : "🚨 Scam Alert";
-        const media = item.mediaURL ? renderMediaHTML(item.mediaURL, item.mediaType) : "";
-        const targetUid = item.addedBy || "admin";
-        const safeName = (item.name || "Seller").replace(/'/g, "");
-        const isMine = currentUser && item.addedBy && currentUser.uid === item.addedBy;
-        const chatAction = isMine
-          ? `<span class="badge warn">Your post</span>`
-          : `<button class="btn-primary" onclick="startPrivateChat('${targetUid}', '${safeName}')">💬 Private Chat</button>`;
-
+      list.innerHTML = filtered.map(r => {
+        const badgeClass = r.status === "safe" ? "safe" : r.status === "scam" ? "scam" : "warn";
+        const badgeText = r.status === "safe" ? "✅ Safe — Real Plug" : r.status === "scam" ? "🚨 Scam Alert" : "⚠️ Be Careful";
+        const media = r.mediaURL
+          ? (r.mediaType === "video"
+              ? `<video controls src="${r.mediaURL}" class="evidence-media"></video>`
+              : `<img src="${r.mediaURL}" class="evidence-media" alt="Evidence" />`)
+          : "";
+        const safeName = (r.name || "Business").replace(/'/g, "");
         return `
           <div class="card">
             <div class="result-head">
-              <div>
-                <h3>${item.name || "Unnamed"}</h3>
-                <div class="result-meta">${item.phone || ""} ${item.email ? "• " + item.email : ""} ${item.account ? "• " + item.account : ""}</div>
-              </div>
-              <span class="badge ${item.status || "warn"}">${badgeText}</span>
+              <h3>${r.name || "Unnamed"}</h3>
+              <span class="badge ${badgeClass}">${badgeText}</span>
             </div>
-            <p style="font-size:0.92rem;">${item.note || ""}</p>
+            <div class="result-meta">${r.phone || ""} ${r.account ? "• " + r.account : ""}</div>
+            <p style="font-size:0.92rem;">${r.note || ""}</p>
             ${media}
             <div class="result-actions">
-              <button class="btn-outline" onclick="voteDir('${item.id}', 'vouch')">👍 Vouch (${item.vouches || 0})</button>
-              <button class="btn-outline" onclick="voteDir('${item.id}', 'flag')">🚩 Warn (${item.flags || 0})</button>
-              ${chatAction}
+              <button class="btn-ghost" onclick="voteRecord('${r.id}', 'up')">👍 Real (${r.upvotes || 0})</button>
+              <button class="btn-ghost" onclick="voteRecord('${r.id}', 'down')">👎 Suspicious (${r.downvotes || 0})</button>
+              ${r.uid ? `<button class="btn-outline" onclick="startPrivateChat('${r.uid}', '${safeName}')">💬 Chat</button>` : ""}
             </div>
           </div>`;
       }).join("");
-
-      const usersHTML = filteredUsers.map(u => {
-        const safeName = (u.name || u.email || "User").replace(/'/g, "");
-        const isMine = currentUser && currentUser.uid === u.uid;
-        const chatAction = isMine
-          ? `<span class="badge warn">Your account</span>`
-          : `<button class="btn-primary" onclick="startPrivateChat('${u.uid}', '${safeName}')">💬 Private Chat</button>`;
-        const avatar = u.photoURL
-          ? `<img src="${u.photoURL}" alt="${u.name}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);" />`
-          : "";
-
-        return `
-          <div class="card">
-            <div class="result-head">
-              <div style="display:flex;align-items:center;gap:10px;">
-                ${avatar}
-                <div>
-                  <h3>${u.name || "Registered User"}</h3>
-                  <div class="result-meta">${u.phone || ""} ${u.email ? "• " + u.email : ""}</div>
-                </div>
-              </div>
-              <span class="badge safe">✅ Registered Account</span>
-            </div>
-            <p style="font-size:0.88rem;color:var(--muted);">Verified member registered on SurePlug.</p>
-            <div class="result-actions">
-              ${chatAction}
-            </div>
-          </div>`;
-      }).join("");
-
-      box.innerHTML = usersHTML + dirHTML;
     }
 
-    window.voteDir = async (id, type) => {
+    window.voteRecord = async (id, type) => {
       if (!requireLogin()) return;
-      try {
-        await updateDoc(doc(db, "directory", id), type === "vouch" ? { vouches: increment(1) } : { flags: increment(1) });
-        toast(type === "vouch" ? "Vouch saved live!" : "Warning saved live!");
-      } catch (e) { toast("Could not save vote."); }
+      const field = type === "up" ? "upvotes" : "downvotes";
+      await updateDoc(doc(db, "directory", id), { [field]: increment(1) });
+      toast("Vote recorded!");
     };
 
-    // LIVE: Market
-    onSnapshot(query(collection(db, "market"), orderBy("createdAt", "desc")), (snap) => {
-      marketItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderMarket();
-    });
-
-    function renderMarket() {
-      const grid = document.getElementById("marketGrid");
-      if (!marketItems.length) {
-        grid.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No market posts yet. Be the first to post what you sell!</div>`;
+    function renderAlerts() {
+      const box = document.getElementById("alertsList");
+      const scams = records.filter(r => r.status === "scam").slice(0, 10);
+      if (!scams.length) {
+        box.innerHTML = `<div style="font-size:0.9rem;color:var(--muted);">No scam alerts reported yet.</div>`;
         return;
       }
-      grid.innerHTML = marketItems.map(m => {
-        let visual = `📦`;
-        if (m.mediaURL) {
-          visual = m.mediaType === "video"
-            ? `<video controls src="${m.mediaURL}"></video>`
-            : `<img src="${m.mediaURL}" alt="${m.title}" />`;
-        }
-        const targetUid = m.uid || "admin";
-        const safeName = (m.seller || "Seller").replace(/'/g, "");
-        const isMine = currentUser && m.uid && currentUser.uid === m.uid;
-        const chatAction = isMine
-          ? `<span class="badge warn">Your listing</span>`
-          : `<button class="btn-primary" onclick="startPrivateChat('${targetUid}', '${safeName}')">Chat Seller</button>`;
-
-        return `
-          <div class="card">
-            <div class="product-media">${visual}</div>
-            <span class="badge safe">✅ Face Verified</span>
-            <h4 style="margin-top:8px;">${m.title}</h4>
-            <div class="price">${m.price}</div>
-            <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">${m.desc || ""}</p>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <button class="btn-outline" onclick="voteMarket('${m.id}','vouch')">👍 ${m.vouches || 0}</button>
-              <button class="btn-outline" onclick="voteMarket('${m.id}','flag')">🚩 ${m.flags || 0}</button>
-              ${chatAction}
-            </div>
-          </div>`;
-      }).join("");
+      box.innerHTML = scams.map(s => `
+        <div class="alert-item">
+          <div class="alert-icon">🚨</div>
+          <div>
+            <strong>${s.name || "Unknown"}</strong> — ${s.phone || s.account || ""}
+            <div style="font-size:0.86rem;color:var(--text);">${s.note || "Reported as suspicious."}</div>
+          </div>
+        </div>`).join("");
     }
 
-    window.voteMarket = async (id, type) => {
-      if (!requireLogin()) return;
-      try {
-        await updateDoc(doc(db, "market", id), type === "vouch" ? { vouches: increment(1) } : { flags: increment(1) });
-        toast(type === "vouch" ? "Vouch saved!" : "Flag saved!");
-      } catch (e) { toast("Could not save vote."); }
-    };
+    // Market listings
+    onSnapshot(query(collection(db, "market"), orderBy("createdAt", "desc")), (snap) => {
+      products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const grid = document.getElementById("marketGrid");
+      if (!products.length) {
+        grid.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No items listed yet. Post the first item!</div>`;
+        return;
+      }
+      grid.innerHTML = products.map(p => {
+        const media = p.mediaURL
+          ? (p.mediaType === "video"
+              ? `<video controls src="${p.mediaURL}"></video>`
+              : `<img src="${p.mediaURL}" alt="${p.title || "Item"}" />`)
+          : "🛍️";
+        const safeSeller = (p.seller || "Seller").replace(/'/g, "");
+        return `
+          <div class="card">
+            <div class="product-media">${media}</div>
+            <h3>${p.title || "Untitled"}</h3>
+            <div class="price">${p.price || ""}</div>
+            <div class="result-meta">Seller: ${p.seller || "User"}</div>
+            <p style="font-size:0.88rem;margin-bottom:10px;">${p.desc || ""}</p>
+            ${p.uid ? `<button class="btn-primary" style="width:100%;" onclick="startPrivateChat('${p.uid}', '${safeSeller}')">💬 Chat Seller</button>` : ""}
+          </div>`;
+      }).join("");
+    });
 
-    // PRIVATE 1-ON-1 CHAT SYSTEM
-    function subscribeInbox(myUid) {
-      const q = query(collection(db, "conversations"), where("participants", "array-contains", myUid));
+    // Private 1-on-1 Chat
+    function loadInbox(uid) {
+      const q = query(collection(db, "conversations"), where("participants", "array-contains", uid));
       unsubInbox = onSnapshot(q, (snap) => {
         const list = document.getElementById("inboxList");
         if (snap.empty) {
-          list.innerHTML = `<div style="font-size:0.85rem;color:var(--muted);">No private chats yet. Click 💬 Chat on a Market item or Check record to start one!</div>`;
+          list.innerHTML = `<div style="font-size:0.85rem;color:var(--muted);">No private chats yet. Click 💬 Chat on any business or seller!</div>`;
           return;
         }
         const convos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         convos.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
-
         list.innerHTML = convos.map(c => {
-          const otherUid = c.participants.find(p => p !== myUid) || myUid;
+          const otherUid = (c.participants || []).find(p => p !== uid) || uid;
           const otherName = (c.names && c.names[otherUid]) || "User";
-          const activeClass = c.id === activeConvoId ? "active" : "";
           return `
-            <button type="button" class="inbox-item ${activeClass}" onclick="openConversation('${c.id}', '${otherName.replace(/'/g, "")}')">
+            <button class="inbox-item ${c.id === activeConvoId ? "active" : ""}" onclick="openConvo('${c.id}', '${otherName.replace(/'/g, "")}')">
               <div class="inbox-name">${otherName}</div>
-              <div class="inbox-preview">${c.lastMessage || "New private chat"}</div>
+              <div class="inbox-preview">${c.lastMessage || "Open chat"}</div>
             </button>`;
         }).join("");
       });
@@ -719,219 +676,182 @@
 
     window.startPrivateChat = async (otherUid, otherName) => {
       if (!requireLogin()) return;
+      if (!otherUid || otherUid === currentUser.uid) return toast("That is your own listing.");
       const myUid = currentUser.uid;
-      if (!otherUid || otherUid === "admin") {
-        return toast("This listing has no linked seller account.");
-      }
-      if (otherUid === myUid) {
-        return toast("That is your own listing.");
-      }
-
       const myName = currentUser.displayName || currentUser.email.split("@")[0];
       const convoId = [myUid, otherUid].sort().join("__");
       const convoRef = doc(db, "conversations", convoId);
-
-      try {
-        const snap = await getDoc(convoRef);
-        if (!snap.exists()) {
-          await setDoc(convoRef, {
-            participants: [myUid, otherUid],
-            names: { [myUid]: myName, [otherUid]: otherName },
-            lastMessage: "",
-            updatedAt: serverTimestamp()
-          });
-        }
-        document.querySelector('[data-tab="chat"]').click();
-        window.openConversation(convoId, otherName);
-      } catch (err) {
-        console.error("Private chat error:", err);
-        toast("Could not open chat: " + err.message);
+      const snap = await getDoc(convoRef);
+      if (!snap.exists()) {
+        await setDoc(convoRef, {
+          participants: [myUid, otherUid],
+          names: { [myUid]: myName, [otherUid]: otherName },
+          lastMessage: "Started conversation",
+          updatedAt: serverTimestamp()
+        });
       }
+      switchTab("chat");
+      window.openConvo(convoId, otherName);
     };
 
-    window.openConversation = (convoId, otherName) => {
+    window.openConvo = (convoId, otherName) => {
       activeConvoId = convoId;
       document.getElementById("chatHeader").textContent = `🔒 Private chat with ${otherName}`;
       if (unsubMessages) unsubMessages();
-
-      const msgQuery = query(collection(db, "conversations", convoId, "messages"), orderBy("createdAt", "asc"));
-      unsubMessages = onSnapshot(msgQuery, (snap) => {
+      const q = query(collection(db, "conversations", convoId, "messages"), orderBy("createdAt", "asc"));
+      unsubMessages = onSnapshot(q, (snap) => {
         const box = document.getElementById("chatBox");
-        if (snap.empty) {
-          box.innerHTML = `<div class="msg in">Start your private conversation with ${otherName}. Only you two can see this thread.</div>`;
-          return;
-        }
         box.innerHTML = snap.docs.map(d => {
           const m = d.data();
-          const isMe = m.uid === currentUser.uid;
-          const media = m.mediaURL ? renderMediaHTML(m.mediaURL, m.mediaType, !!m.isAudio) : "";
-          return `<div class="msg ${isMe ? "out" : "in"}"><div class="msg-sender">${isMe ? "You" : (m.sender || otherName)}</div>${m.text || ""}${media}</div>`;
+          const mine = currentUser && m.uid === currentUser.uid;
+          let mediaHtml = "";
+          if (m.mediaURL) {
+            if (m.mediaType === "video") mediaHtml = `<video controls src="${m.mediaURL}"></video>`;
+            else if (m.mediaType === "audio") mediaHtml = `<audio controls src="${m.mediaURL}"></audio>`;
+            else mediaHtml = `<img src="${m.mediaURL}" alt="Attachment" />`;
+          }
+          return `
+            <div class="msg ${mine ? "out" : "in"}">
+              <div class="msg-sender">${mine ? "You" : (m.sender || "User")}</div>
+              ${m.text ? `<div>${m.text}</div>` : ""}
+              ${mediaHtml}
+            </div>`;
         }).join("");
         box.scrollTop = box.scrollHeight;
       });
     };
 
-    async function sendPrivateMessage(payload, previewText) {
+    async function sendMessage(text, mediaURL = "", mediaType = "") {
       if (!requireLogin()) return;
-      if (!activeConvoId) return toast("Select a chat or click Chat on a seller first.");
-      const myName = currentUser.displayName || currentUser.email.split("@")[0];
+      if (!activeConvoId) return toast("Select a chat first.");
+      const sender = currentUser.displayName || currentUser.email.split("@")[0];
       await addDoc(collection(db, "conversations", activeConvoId, "messages"), {
-        sender: myName,
-        uid: currentUser.uid,
-        ...payload,
-        createdAt: serverTimestamp()
+        uid: currentUser.uid, sender, text, mediaURL, mediaType, createdAt: serverTimestamp()
       });
       await updateDoc(doc(db, "conversations", activeConvoId), {
-        lastMessage: previewText,
+        lastMessage: text || (mediaType === "audio" ? "🎤 Voice note" : "📎 Media attachment"),
         updatedAt: serverTimestamp()
       });
     }
 
-    document.getElementById("sendChatBtn").addEventListener("click", async () => {
-      const input = document.getElementById("chatInput");
-      const text = input.value.trim();
+    document.getElementById("sendChatBtn").onclick = async () => {
+      const inp = document.getElementById("chatInput");
+      const text = inp.value.trim();
       if (!text) return;
-      input.value = "";
-      await sendPrivateMessage({ text }, text);
+      inp.value = "";
+      await sendMessage(text);
+    };
+    document.getElementById("chatInput").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") document.getElementById("sendChatBtn").click();
     });
 
-    // Attach media in Private Chat
+    // Attach media in chat
     const chatMediaInput = document.getElementById("chatMediaInput");
     document.getElementById("chatAttachBtn").onclick = () => {
-      if (!requireLogin() || !activeConvoId) return toast("Open a conversation first.");
-      chatMediaInput.click();
+      if (requireLogin() && activeConvoId) chatMediaInput.click();
     };
-    chatMediaInput.onchange = async () => {
+    chatMediaInput.addEventListener("change", async () => {
       const file = chatMediaInput.files[0];
       if (!file) return;
-      toast("Uploading media...");
+      toast("Uploading attachment...");
       try {
-        const isAudio = file.type.startsWith("audio/");
-        const uploaded = await uploadToCloudinary(file);
-        await sendPrivateMessage({ text: "", mediaURL: uploaded.url, mediaType: uploaded.type, isAudio }, "📎 Media attachment");
-        chatMediaInput.value = "";
-        toast("Sent privately!");
+        const up = await uploadToCloudinary(file);
+        await sendMessage("", up.url, up.type);
       } catch (e) { toast(e.message); }
-    };
+      chatMediaInput.value = "";
+    });
 
-    // Record Voice Note in Private Chat
-    let mediaRecorder = null;
-    let audioChunks = [];
+    // Voice note recording
+    let mediaRecorder = null, audioChunks = [];
     const voiceBtn = document.getElementById("chatVoiceBtn");
-
     voiceBtn.onclick = async () => {
-      if (!requireLogin() || !activeConvoId) return toast("Open a conversation first.");
+      if (!requireLogin() || !activeConvoId) return;
       if (mediaRecorder && mediaRecorder.state === "recording") {
         mediaRecorder.stop();
         voiceBtn.classList.remove("recording");
-        voiceBtn.textContent = "🎤";
         return;
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaRecorder = new MediaRecorder(stream);
         audioChunks = [];
-        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
         mediaRecorder.onstop = async () => {
           const blob = new Blob(audioChunks, { type: "audio/webm" });
-          const file = new File([blob], `voice-${Date.now()}.webm`, { type: "audio/webm" });
+          const file = new File([blob], "voice-note.webm", { type: "audio/webm" });
           stream.getTracks().forEach(t => t.stop());
           toast("Sending voice note...");
           try {
-            const uploaded = await uploadToCloudinary(file);
-            await sendPrivateMessage({ text: "🎤 Voice note", mediaURL: uploaded.url, mediaType: uploaded.type, isAudio: true }, "🎤 Voice note");
-            toast("Voice note sent!");
-          } catch (err) { toast(err.message); }
+            const up = await uploadToCloudinary(file);
+            await sendMessage("", up.url, "audio");
+          } catch (e) { toast(e.message); }
         };
         mediaRecorder.start();
         voiceBtn.classList.add("recording");
-        voiceBtn.textContent = "⏹";
-        toast("Recording... tap ⏹ to send");
-      } catch (err) { toast("Microphone permission denied."); }
+        toast("Recording... tap 🎤 again to send.");
+      } catch (e) { toast("Microphone access denied."); }
     };
 
-    // LIVE: Alerts
-    onSnapshot(query(collection(db, "alerts"), orderBy("createdAt", "desc")), (snap) => {
-      const list = document.getElementById("alertsList");
-      if (snap.empty) {
-        list.innerHTML = `<div class="alert-item"><div class="alert-icon">🔔</div><div><div style="font-size:0.92rem;">No live alerts yet.</div></div></div>`;
-        return;
-      }
-      list.innerHTML = snap.docs.map(d => {
-        const a = d.data();
-        return `<div class="alert-item"><div class="alert-icon">${a.icon || "🔔"}</div><div><div style="font-size:0.92rem;">${a.text}</div><div class="alert-time">${a.time || "Live"}</div></div></div>`;
-      }).join("");
-    });
-
-    document.getElementById("searchBtn").addEventListener("click", renderResults);
-    document.getElementById("searchInput").addEventListener("input", renderResults);
-
-    // Modals
+    // Modals: Report & Post
     const reportModal = document.getElementById("reportModal");
     const postModal = document.getElementById("postModal");
-
     document.getElementById("openReportBtn").onclick = () => { if (requireLogin()) reportModal.classList.add("open"); };
     document.getElementById("closeReportBtn").onclick = () => reportModal.classList.remove("open");
     document.getElementById("openPostBtn").onclick = () => { if (requireLogin()) postModal.classList.add("open"); };
     document.getElementById("closePostBtn").onclick = () => postModal.classList.remove("open");
 
-    // Save Report + Evidence Media to Firestore
     document.getElementById("submitReportBtn").onclick = async () => {
+      if (!requireLogin()) return;
       const name = document.getElementById("repName").value.trim();
       const phone = document.getElementById("repPhone").value.trim();
       const account = document.getElementById("repAccount").value.trim();
       const status = document.getElementById("repStatus").value;
       const note = document.getElementById("repNote").value.trim();
       const file = document.getElementById("repMedia").files[0];
-      if (!name || !phone) return toast("Enter a name and phone number.");
+      if (!name) return toast("Enter a name or business name.");
 
       let mediaURL = "", mediaType = "";
       if (file) {
         toast("Uploading evidence...");
         try {
-          const uploaded = await uploadToCloudinary(file);
-          mediaURL = uploaded.url;
-          mediaType = uploaded.type;
-        } catch (err) { return toast(err.message); }
+          const up = await uploadToCloudinary(file);
+          mediaURL = up.url; mediaType = up.type;
+        } catch (e) { return toast(e.message); }
       }
-
-      await addDoc(collection(db, "directory"), { name, phone, account, status, note, mediaURL, mediaType, vouches: status === "safe" ? 1 : 0, flags: status === "scam" ? 1 : 0, addedBy: currentUser.uid, createdAt: serverTimestamp() });
-      await addDoc(collection(db, "alerts"), { icon: status === "scam" ? "🚨" : "✅", text: `New ${status === "scam" ? "scam alert" : "record"} added: ${name}`, time: "Just now", createdAt: serverTimestamp() });
+      await addDoc(collection(db, "directory"), {
+        name, phone, account, status, note, mediaURL, mediaType,
+        uid: currentUser.uid, upvotes: 0, downvotes: 0, createdAt: serverTimestamp()
+      });
       reportModal.classList.remove("open");
       document.getElementById("repMedia").value = "";
-      toast("Saved live to SurePlug!");
+      toast("Saved to live directory!");
     };
 
-    // Save Market Post + Photo/Video to Firestore
     document.getElementById("submitPostBtn").onclick = async () => {
+      if (!requireLogin()) return;
       const title = document.getElementById("postTitle").value.trim();
       const price = document.getElementById("postPrice").value.trim();
       const desc = document.getElementById("postDesc").value.trim();
       const file = document.getElementById("postMedia").files[0];
-      if (!title || !price) return toast("Enter item name and price.");
+      if (!title) return toast("Enter an item or service name.");
 
       let mediaURL = "", mediaType = "";
       if (file) {
-        toast("Uploading photo/video...");
+        toast("Uploading media...");
         try {
-          const uploaded = await uploadToCloudinary(file);
-          mediaURL = uploaded.url;
-          mediaType = uploaded.type;
-        } catch (err) { return toast(err.message); }
+          const up = await uploadToCloudinary(file);
+          mediaURL = up.url; mediaType = up.type;
+        } catch (e) { return toast(e.message); }
       }
-
       const seller = currentUser.displayName || currentUser.email.split("@")[0];
-      await addDoc(collection(db, "market"), { seller, uid: currentUser.uid, title, price, desc: desc || "Available now.", mediaURL, mediaType, vouches: 0, flags: 0, createdAt: serverTimestamp() });
-      await addDoc(collection(db, "alerts"), { icon: "🛍️", text: `New Market item posted: ${title} (${price})`, time: "Just now", createdAt: serverTimestamp() });
+      await addDoc(collection(db, "market"), {
+        title, price, desc, mediaURL, mediaType,
+        seller, uid: currentUser.uid, createdAt: serverTimestamp()
+      });
       postModal.classList.remove("open");
       document.getElementById("postMedia").value = "";
-      toast("Posted live to Market!");
+      toast("Published to Market!");
     };
   </script>
-  <footer style="text-align:center;margin-top:32px;font-size:0.84rem;color:var(--muted);padding:12px 16px;">
-    <a href="privacy.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Privacy Policy</a> •
-    <a href="terms.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Terms of Service</a> •
-    <a href="contact.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Contact</a>
-  </footer>
 </body>
 </html>
