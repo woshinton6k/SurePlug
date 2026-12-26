@@ -86,10 +86,16 @@
     .stat-box {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+      cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .stat-box:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
     }
     .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
     .stat-val { font-size: 1.6rem; font-weight: 800; margin-top: 4px; color: var(--purple-text); }
     .stat-val.green { color: var(--accent-text); }
+    .stat-hint { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
 
     .tabs {
       display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
@@ -120,6 +126,11 @@
     .badge.warn { background: var(--warn-soft); color: var(--muted); }
     .badge.scam { background: var(--danger-soft); color: #b91c1c; }
 
+    .fee-box {
+      background: var(--accent-soft); color: var(--accent-text); padding: 10px 12px;
+      border-radius: 10px; font-size: 0.84rem; font-weight: 600; margin-top: 4px; line-height: 1.45;
+    }
+
     .modal-bg {
       position: fixed; inset: 0; background: rgba(55, 65, 81, 0.55);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
@@ -127,7 +138,7 @@
     .modal-bg.open { display: flex; }
     .modal {
       background: var(--surface); border-radius: var(--radius); padding: 22px;
-      width: 100%; max-width: 420px;
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
     }
     .modal h2 { margin-bottom: 6px; color: var(--purple-text); }
     .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
@@ -179,31 +190,37 @@
     <!-- MAIN DASHBOARD (ONLY SHOWN TO ADMIN) -->
     <div id="adminApp" style="display:none;">
       <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-label">Platform Fees Earned (10%)</div>
+        <div class="stat-box" onclick="jumpTo('revenue')">
+          <div class="stat-label">Platform Fees Available</div>
           <div class="stat-val green" id="statRevenue">§0.00</div>
+          <div class="stat-hint">Click to withdraw →</div>
         </div>
-        <div class="stat-box">
+        <div class="stat-box" onclick="jumpTo('users')">
           <div class="stat-label">Registered Users</div>
           <div class="stat-val" id="statUsers">0</div>
+          <div class="stat-hint">Click to view list →</div>
         </div>
-        <div class="stat-box">
+        <div class="stat-box" onclick="jumpTo('moderation', 'modServicesCard')">
           <div class="stat-label">Service Jobs</div>
           <div class="stat-val" id="statJobs">0</div>
+          <div class="stat-hint">Click to manage →</div>
         </div>
-        <div class="stat-box">
+        <div class="stat-box" onclick="jumpTo('moderation', 'modMarketCard')">
           <div class="stat-label">Market Listings</div>
           <div class="stat-val" id="statMarket">0</div>
+          <div class="stat-hint">Click to manage →</div>
         </div>
-        <div class="stat-box">
+        <div class="stat-box" onclick="jumpTo('withdrawals')">
           <div class="stat-label">Pending Withdrawals</div>
           <div class="stat-val" id="statPendingWd">0</div>
+          <div class="stat-hint">Click to approve →</div>
         </div>
       </div>
 
       <div class="tabs">
         <button class="tab-btn active" data-tab="users">👥 Users</button>
-        <button class="tab-btn" data-tab="withdrawals">🏦 Withdrawals</button>
+        <button class="tab-btn" data-tab="revenue">💰 Platform Fees</button>
+        <button class="tab-btn" data-tab="withdrawals">🏦 User Withdrawals</button>
         <button class="tab-btn" data-tab="moderation">🧹 Moderation</button>
       </div>
 
@@ -216,23 +233,52 @@
         <div id="usersList">Loading users...</div>
       </section>
 
-      <!-- WITHDRAWALS TAB -->
+      <!-- PLATFORM FEES / COMPANY WITHDRAWAL TAB -->
+      <section class="view card" id="view-revenue">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h3>Company Platform Fees (10% Earnings)</h3>
+            <p class="row-meta">Withdraw only SurePlug's collected fees to the company bank account.</p>
+          </div>
+          <button class="btn-primary" id="openAdminWdBtn">🏦 Withdraw Platform Fees</button>
+        </div>
+
+        <div class="stats-grid" style="margin-bottom:12px;">
+          <div class="stat-box" style="cursor:default;">
+            <div class="stat-label">Total Fees Earned</div>
+            <div class="stat-val" id="revTotalEarned">§0.00</div>
+          </div>
+          <div class="stat-box" style="cursor:default;">
+            <div class="stat-label">Total Withdrawn (Company)</div>
+            <div class="stat-val" id="revTotalWithdrawn">§0.00</div>
+          </div>
+          <div class="stat-box" style="cursor:default;">
+            <div class="stat-label">Available to Withdraw</div>
+            <div class="stat-val green" id="revAvailable">§0.00</div>
+          </div>
+        </div>
+
+        <h4 style="font-size:0.92rem;color:var(--purple-text);margin-bottom:8px;">Company Payout History</h4>
+        <div id="adminWdList"><div class="row-meta">No company payouts yet.</div></div>
+      </section>
+
+      <!-- USER WITHDRAWALS TAB -->
       <section class="view card" id="view-withdrawals">
-        <h3 style="margin-bottom:12px;">Bank Withdrawal Requests</h3>
+        <h3 style="margin-bottom:12px;">User Bank Withdrawal Requests</h3>
         <div id="withdrawalsList">Loading withdrawals...</div>
       </section>
 
       <!-- MODERATION TAB -->
       <section class="view" id="view-moderation">
-        <div class="card">
+        <div class="card" id="modMarketCard">
           <h3 style="margin-bottom:10px;">Market Listings</h3>
           <div id="modMarketList"></div>
         </div>
-        <div class="card">
+        <div class="card" id="modServicesCard">
           <h3 style="margin-bottom:10px;">Service Jobs &amp; Errands</h3>
           <div id="modServicesList"></div>
         </div>
-        <div class="card">
+        <div class="card" id="modDirCard">
           <h3 style="margin-bottom:10px;">Directory Reports</h3>
           <div id="modDirList"></div>
         </div>
@@ -267,17 +313,68 @@
     </div>
   </div>
 
+  <!-- COMPANY PLATFORM FEE WITHDRAWAL MODAL -->
+  <div class="modal-bg" id="adminWdModal">
+    <div class="modal">
+      <h2>Withdraw Platform Fees</h2>
+      <p>Send collected SurePlug fees directly to the company bank account.</p>
+      <div class="field">
+        <label>Amount (§ SureCoins)</label>
+        <input type="number" id="awdAmount" min="1" step="0.01" placeholder="e.g., 50" />
+      </div>
+      <div class="field">
+        <label>Payout Currency</label>
+        <select id="awdCurrency">
+          <option value="NGN">🇳🇬 Nigerian Naira (NGN ₦)</option>
+          <option value="USD">🇺🇸 US Dollar (USD $)</option>
+          <option value="GBP">🇬🇧 British Pound (GBP £)</option>
+          <option value="EUR">🇪🇺 Euro (EUR €)</option>
+          <option value="GHS">🇬🇭 Ghanaian Cedi (GHS ₵)</option>
+          <option value="KES">🇰🇪 Kenyan Shilling (KES KSh)</option>
+          <option value="ZAR">🇿🇦 South African Rand (ZAR R)</option>
+        </select>
+        <div class="fee-box" id="awdPreview">Enter amount to see converted payout &amp; remaining fees.</div>
+      </div>
+      <div class="field">
+        <label>Company Bank Name</label>
+        <input type="text" id="awdBank" placeholder="e.g., OPay Business, GTBank, Zenith" />
+      </div>
+      <div class="field">
+        <label>Company Account Number / IBAN</label>
+        <input type="text" id="awdAccount" placeholder="e.g., 0123456789" />
+      </div>
+      <div class="field">
+        <label>Account Name</label>
+        <input type="text" id="awdHolder" placeholder="Company or owner bank account name" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="closeAdminWdBtn">Cancel</button>
+        <button class="btn-primary" id="submitAdminWdBtn">Record Company Payout</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp
+      getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     // Admin owner email
     const ADMIN_EMAIL = "hotwosh@gmail.com";
+
+    const CURRENCY_RATES = {
+      USD: { symbol: "$", rate: 1 },
+      NGN: { symbol: "₦", rate: 1600 },
+      GBP: { symbol: "£", rate: 0.79 },
+      EUR: { symbol: "€", rate: 0.92 },
+      GHS: { symbol: "₵", rate: 15.5 },
+      KES: { symbol: "KSh ", rate: 129 },
+      ZAR: { symbol: "R", rate: 18.2 }
+    };
 
     const firebaseConfig = {
       apiKey: "AIzaSyDwQysL921NhTCssCbKwV5hvL80Qd9-ZGg",
@@ -294,12 +391,28 @@
 
     let allUsers = [];
     let suspendUid = null;
+    let totalFeesEarned = 0;
+    let totalFeesWithdrawn = 0;
+
+    const fmtSC = (n) => "§" + Number(n || 0).toFixed(2);
+    const fmtFiat = (amtSC, code) => {
+      const c = CURRENCY_RATES[code] || CURRENCY_RATES.USD;
+      return c.symbol + (Number(amtSC || 0) * c.rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + code;
+    };
 
     const toast = (msg) => {
       const t = document.getElementById("toast");
       t.textContent = msg; t.classList.add("show");
       setTimeout(() => t.classList.remove("show"), 2800);
     };
+
+    function updateRevenueUI() {
+      const available = Math.max(0, totalFeesEarned - totalFeesWithdrawn);
+      document.getElementById("statRevenue").textContent = fmtSC(available);
+      document.getElementById("revTotalEarned").textContent = fmtSC(totalFeesEarned);
+      document.getElementById("revTotalWithdrawn").textContent = fmtSC(totalFeesWithdrawn);
+      document.getElementById("revAvailable").textContent = fmtSC(available);
+    }
 
     // Theme toggle
     document.getElementById("themeToggle").addEventListener("click", (e) => {
@@ -308,14 +421,24 @@
       e.target.textContent = dark ? "🌙" : "☀️";
     });
 
-    // Tabs
+    // Tab switching + clickable stat card jump
+    window.jumpTo = (tabName, scrollId = null) => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (btn) btn.classList.add("active");
+      const view = document.getElementById("view-" + tabName);
+      if (view) view.classList.add("active");
+      if (scrollId) {
+        setTimeout(() => {
+          const el = document.getElementById(scrollId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      }
+    };
+
     document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById("view-" + btn.dataset.tab).classList.add("active");
-      });
+      btn.addEventListener("click", () => window.jumpTo(btn.dataset.tab));
     });
 
     // Auth gate
@@ -359,7 +482,30 @@
         renderUsers();
       });
 
-      // 2. Withdrawals
+      // 2. Company Platform Fee Withdrawals
+      onSnapshot(collection(db, "admin_withdrawals"), (snap) => {
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        totalFeesWithdrawn = rows.reduce((sum, r) => sum + Number(r.amountSC || 0), 0);
+        updateRevenueUI();
+
+        const list = document.getElementById("adminWdList");
+        if (!rows.length) {
+          list.innerHTML = `<div class="row-meta">No company payouts recorded yet.</div>`;
+          return;
+        }
+        list.innerHTML = rows.map(r => `
+          <div class="row-item">
+            <div>
+              <strong>${fmtSC(r.amountSC)} → ${r.convertedText || r.currency}</strong>
+              <div class="row-meta">${r.bank || ""} • ${r.account || ""} • ${r.holder || ""}</div>
+            </div>
+            <span class="badge safe">${r.status || "Withdrawn"}</span>
+          </div>
+        `).join("");
+      });
+
+      // 3. User Withdrawals
       onSnapshot(collection(db, "withdrawals"), (snap) => {
         const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -374,7 +520,7 @@
         list.innerHTML = rows.map(r => `
           <div class="row-item">
             <div>
-              <strong>§${Number(r.amountSC || 0).toFixed(2)} → ${r.convertedText || r.currency}</strong>
+              <strong>${fmtSC(r.amountSC)} → ${r.convertedText || r.currency}</strong>
               <div class="row-meta">${r.bank || ""} • ${r.account || ""} • ${r.holder || ""}</div>
             </div>
             <div class="row-actions">
@@ -385,12 +531,12 @@
         `).join("");
       });
 
-      // 3. Service Jobs & Total 10% Platform Fee Revenue
+      // 4. Service Jobs & Total 10% Platform Fee Revenue
       onSnapshot(collection(db, "services"), (snap) => {
         const jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         document.getElementById("statJobs").textContent = jobs.length;
-        const totalFees = jobs.reduce((sum, j) => sum + Number(j.fee || 0), 0);
-        document.getElementById("statRevenue").textContent = "§" + totalFees.toFixed(2);
+        totalFeesEarned = jobs.reduce((sum, j) => sum + Number(j.fee || 0), 0);
+        updateRevenueUI();
 
         const list = document.getElementById("modServicesList");
         if (!jobs.length) {
@@ -401,14 +547,14 @@
           <div class="row-item">
             <div>
               <strong>${j.title || "Untitled Job"}</strong>
-              <div class="row-meta">§${Number(j.amount || 0).toFixed(2)} • ${j.status || "open"} • By ${j.posterName || "User"}</div>
+              <div class="row-meta">${fmtSC(j.amount)} • ${j.status || "open"} • By ${j.posterName || "User"}</div>
             </div>
             <button class="btn-danger" onclick="deleteDocItem('services', '${j.id}')">Delete</button>
           </div>
         `).join("");
       });
 
-      // 4. Market Listings
+      // 5. Market Listings
       onSnapshot(collection(db, "market"), (snap) => {
         const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         document.getElementById("statMarket").textContent = items.length;
@@ -428,7 +574,7 @@
         `).join("");
       });
 
-      // 5. Directory Reports
+      // 6. Directory Reports
       onSnapshot(collection(db, "directory"), (snap) => {
         const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         const list = document.getElementById("modDirList");
@@ -489,6 +635,58 @@
 
     document.getElementById("userSearch").addEventListener("input", renderUsers);
 
+    // Company Platform Fee Withdrawal Modal
+    const adminWdModal = document.getElementById("adminWdModal");
+    function updateAdminWdPreview() {
+      const amt = parseFloat(document.getElementById("awdAmount").value) || 0;
+      const code = document.getElementById("awdCurrency").value;
+      const available = Math.max(0, totalFeesEarned - totalFeesWithdrawn);
+      const box = document.getElementById("awdPreview");
+
+      if (amt <= 0) {
+        box.textContent = "Enter amount to see converted payout & remaining fees.";
+        return;
+      }
+      const left = available - amt;
+      box.textContent = `Company receives: ${fmtFiat(amt, code)} • Remaining fees: ${left >= 0 ? fmtSC(left) : "Exceeds available fees"}`;
+    }
+    document.getElementById("awdAmount").addEventListener("input", updateAdminWdPreview);
+    document.getElementById("awdCurrency").addEventListener("change", updateAdminWdPreview);
+
+    document.getElementById("openAdminWdBtn").onclick = () => {
+      updateAdminWdPreview();
+      adminWdModal.classList.add("open");
+    };
+    document.getElementById("closeAdminWdBtn").onclick = () => adminWdModal.classList.remove("open");
+
+    document.getElementById("submitAdminWdBtn").onclick = async () => {
+      const amt = parseFloat(document.getElementById("awdAmount").value);
+      const code = document.getElementById("awdCurrency").value;
+      const bank = document.getElementById("awdBank").value.trim();
+      const account = document.getElementById("awdAccount").value.trim();
+      const holder = document.getElementById("awdHolder").value.trim();
+      const available = Math.max(0, totalFeesEarned - totalFeesWithdrawn);
+
+      if (!amt || amt <= 0) return toast("Enter a valid withdrawal amount.");
+      if (amt > available) return toast(`Insufficient platform fees. Available: ${fmtSC(available)}.`);
+      if (!bank || !account || !holder) return toast("Fill in company bank name, account number, and holder name.");
+
+      const convertedText = fmtFiat(amt, code);
+      await addDoc(collection(db, "admin_withdrawals"), {
+        amountSC: amt,
+        currency: code,
+        convertedText,
+        bank,
+        account,
+        holder,
+        status: "Withdrawn",
+        createdAt: serverTimestamp()
+      });
+      adminWdModal.classList.remove("open");
+      document.getElementById("awdAmount").value = "";
+      toast(`Company payout recorded: ${convertedText}!`);
+    };
+
     // Suspend Modal logic
     const suspendModal = document.getElementById("suspendModal");
     window.openSuspendModal = (uid, name) => {
@@ -504,7 +702,7 @@
       const unit = document.getElementById("suspUnit").value;
       const reason = document.getElementById("suspReason").value.trim();
 
-      let ms = amt * 60 * 60 * 1000; // hours
+      let ms = amt * 60 * 60 * 1000;
       if (unit === "days") ms = amt * 24 * 60 * 60 * 1000;
       if (unit === "months") ms = amt * 30 * 24 * 60 * 60 * 1000;
 
