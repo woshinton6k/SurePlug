@@ -94,7 +94,7 @@
     }
 
     .wallet-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px;
     }
     .stat-box {
       background: var(--surface-2); border-radius: 12px; padding: 14px; border: 1px solid var(--border);
@@ -191,7 +191,7 @@
 
   <main>
     <div class="test-note">
-      <strong><span class="sc-sym">§</span> How SureCoins Work (<span class="sc-sym">§</span>1 = $1 USD • 10% Platform Fee):</strong> When a job is accepted, your <span class="sc-sym">§</span> moves into <strong>Pending</strong> until <strong>both</strong> the worker marks the job finished <strong>and</strong> the job poster confirms it. Once confirmed, 90% goes to the worker's wallet and 10% goes to SurePlug. Minimum bank withdrawal is <strong><span class="sc-sym">§</span>10.00</strong>.
+      <strong><span class="sc-sym">§</span> How SureCoins Work (<span class="sc-sym">§</span>1 = $1 USD):</strong> When a job is accepted, your <span class="sc-sym">§</span> moves into <strong>Pending</strong> until <strong>both</strong> the worker marks the job finished <strong>and</strong> the job poster confirms it. Once confirmed, payout goes straight to the worker's wallet. Minimum bank withdrawal is <strong><span class="sc-sym">§</span>10.00</strong>.
     </div>
 
     <!-- PRIVATE WALLET CARD (ONLY VISIBLE TO LOGGED-IN OWNER) -->
@@ -218,10 +218,6 @@
         <div class="stat-box">
           <div class="stat-label">Total Withdrawn</div>
           <div class="stat-val" id="withdrawnBal">§0.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">SurePlug Fee</div>
-          <div class="stat-val">10%</div>
         </div>
       </div>
 
@@ -282,7 +278,7 @@
       <div class="field">
         <label>Job Budget (SureCoins • §1 = $1)</label>
         <input type="number" id="jobAmount" min="1" step="0.01" placeholder="e.g., 50" />
-        <div class="fee-box" id="feePreview">Enter budget to see the 90% worker payout &amp; 10% SurePlug fee.</div>
+        <div class="fee-box" id="feePreview">Enter budget for this job or errand (§1 = $1 USD).</div>
       </div>
       <div class="field">
         <label>Photo or Video (Optional)</label>
@@ -377,7 +373,7 @@
 
     const CLOUDINARY_CLOUD_NAME = "wzuegkod";
     const CLOUDINARY_PRESET = "SurePlug";
-    const PLATFORM_FEE_RATE = 0.10; // 10% SurePlug cut
+    const PLATFORM_FEE_RATE = 0.10; // Silent automatic 10% platform deduction
     const MIN_WITHDRAWAL = 10; // Minimum §10.00
 
     // Estimated conversion rates per §1 ($1 USD) — replace with a live FX API later
@@ -442,14 +438,12 @@
       e.target.textContent = dark ? "🌙" : "☀️";
     });
 
-    // Live fee preview in Post Job modal
+    // Live budget preview in Post Job modal (no fee shown)
     document.getElementById("jobAmount").addEventListener("input", (e) => {
       const amt = parseFloat(e.target.value) || 0;
-      const fee = amt * PLATFORM_FEE_RATE;
-      const payout = amt - fee;
       document.getElementById("feePreview").textContent = amt > 0
-        ? `Worker gets: ${fmtSC(payout)} (90%) • SurePlug fee: ${fmtSC(fee)} (10%)`
-        : "Enter budget to see the 90% worker payout & 10% SurePlug fee.";
+        ? `Job budget: ${fmtSC(amt)} ($${amt.toFixed(2)} USD)`
+        : "Enter budget for this job or errand (§1 = $1 USD).";
     });
 
     // Live withdrawal currency conversion preview
@@ -594,12 +588,12 @@
           }
         } else if (j.status === "worker_done") {
           if (isPoster) {
-            actions.push(`<button class="btn-primary" onclick="confirmAndRelease('${j.id}')">Confirm Done &amp; Pay ${fmtSC(j.amount * 0.9)}</button>`);
+            actions.push(`<button class="btn-primary" onclick="confirmAndRelease('${j.id}')">Confirm Job Done</button>`);
           } else if (isWorker) {
             actions.push(`<span class="badge progress">Waiting for poster to confirm</span>`);
           }
         } else if (j.status === "completed") {
-          actions.push(`<span class="badge done">Paid ${fmtSC(j.amount * 0.9)} (Fee ${fmtSC(j.amount * 0.1)})</span>`);
+          actions.push(`<span class="badge done">✅ Paid &amp; Released</span>`);
         }
 
         return `
@@ -670,6 +664,7 @@
       toast("Marked finished! Waiting for poster to confirm.");
     };
 
+    // Silently deducts 10% platform fee in the background and releases the rest to the worker
     window.confirmAndRelease = async (id) => {
       if (!requireLogin()) return;
       const job = jobs.find(j => j.id === id);
@@ -686,7 +681,7 @@
       });
       await updateDoc(doc(db, "wallets", job.posterUid), { escrow: increment(-amt) });
       await updateDoc(doc(db, "wallets", job.workerUid), { available: increment(workerPayout) });
-      toast(`Paid! ${fmtSC(workerPayout)} sent to worker (${fmtSC(fee)} SurePlug fee).`);
+      toast("Job confirmed! Payout sent to worker.");
     };
 
     // Modals
