@@ -51,7 +51,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); transition: background var(--transition), color var(--transition); min-height: 100vh; padding-bottom: 48px; }
 
-    /* Styled SureCoins Currency Symbol */
     .sc-sym {
       display: inline-flex; align-items: center; justify-content: center;
       font-weight: 900; font-family: Georgia, serif; letter-spacing: -0.02em;
@@ -253,6 +252,12 @@
     </div>
   </main>
 
+  <footer style="text-align:center;margin-top:32px;font-size:0.84rem;color:var(--muted);padding:12px 16px;">
+    <a href="privacy.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Privacy Policy</a> •
+    <a href="terms.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Terms of Service</a> •
+    <a href="contact.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Contact</a>
+  </footer>
+
   <!-- POST JOB MODAL -->
   <div class="modal-bg" id="jobModal">
     <div class="modal">
@@ -374,9 +379,8 @@
     const CLOUDINARY_CLOUD_NAME = "wzuegkod";
     const CLOUDINARY_PRESET = "SurePlug";
     const PLATFORM_FEE_RATE = 0.10; // Silent automatic 10% platform deduction
-    const MIN_WITHDRAWAL = 10; // Minimum §10.00
+    const MIN_WITHDRAWAL = 10;
 
-    // Estimated conversion rates per §1 ($1 USD) — replace with a live FX API later
     const CURRENCY_RATES = {
       USD: { symbol: "$", rate: 1 },
       NGN: { symbol: "₦", rate: 1600 },
@@ -409,6 +413,30 @@
     let myWallet = { available: 0, escrow: 0, withdrawn: 0 };
     let unsubWallet = null;
     let unsubWithdrawals = null;
+    let mySuspension = { active: false, until: 0, reason: "" };
+
+    async function checkMySuspension(uid) {
+      try {
+        const uSnap = await getDoc(doc(db, "users", uid));
+        if (!uSnap.exists()) return;
+        const data = uSnap.data();
+        const until = Number(data.suspendedUntilMs || 0);
+        if (until > Date.now()) {
+          mySuspension = { active: true, until, reason: data.suspensionReason || "Suspended by Admin" };
+        } else {
+          mySuspension = { active: false, until: 0, reason: "" };
+        }
+      } catch (e) {}
+    }
+
+    function blockIfSuspended() {
+      if (mySuspension.active) {
+        const dateStr = new Date(mySuspension.until).toLocaleString();
+        toast(`Account suspended until ${dateStr}.`);
+        return true;
+      }
+      return false;
+    }
 
     const fmtSC = (n) => "§" + Number(n || 0).toFixed(2);
     const fmtFiat = (amtSC, code) => {
@@ -428,17 +456,16 @@
         setTimeout(() => { window.location.href = "login.html"; }, 600);
         return false;
       }
+      if (blockIfSuspended()) return false;
       return true;
     }
 
-    // Theme
     document.getElementById("themeToggle").addEventListener("click", (e) => {
       const dark = document.body.getAttribute("data-theme") === "dark";
       document.body.setAttribute("data-theme", dark ? "light" : "dark");
       e.target.textContent = dark ? "🌙" : "☀️";
     });
 
-    // Live budget preview in Post Job modal (no fee shown)
     document.getElementById("jobAmount").addEventListener("input", (e) => {
       const amt = parseFloat(e.target.value) || 0;
       document.getElementById("feePreview").textContent = amt > 0
@@ -446,7 +473,6 @@
         : "Enter budget for this job or errand (§1 = $1 USD).";
     });
 
-    // Live withdrawal currency conversion preview
     function updateWithdrawPreview() {
       const amt = parseFloat(document.getElementById("wdAmount").value) || 0;
       const code = document.getElementById("wdCurrency").value;
@@ -467,7 +493,6 @@
     document.getElementById("wdAmount").addEventListener("input", updateWithdrawPreview);
     document.getElementById("wdCurrency").addEventListener("change", updateWithdrawPreview);
 
-    // Auth & Private Wallet listener
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       const loginBtn = document.getElementById("navLoginBtn");
@@ -477,6 +502,7 @@
       if (unsubWithdrawals) { unsubWithdrawals(); unsubWithdrawals = null; }
 
       if (user) {
+        checkMySuspension(user.uid);
         loginBtn.style.display = "none";
         regBtn.style.display = "none";
         logoutBtn.style.display = "inline-flex";
@@ -494,7 +520,6 @@
           document.getElementById("withdrawnBal").textContent = fmtSC(myWallet.withdrawn);
         });
 
-        // Private withdrawal history — ONLY this user's records
         const wdQuery = query(collection(db, "withdrawals"), where("uid", "==", user.uid));
         unsubWithdrawals = onSnapshot(wdQuery, (wdSnap) => {
           const section = document.getElementById("withdrawalSection");
@@ -517,6 +542,7 @@
           `).join("");
         });
       } else {
+        mySuspension = { active: false, until: 0, reason: "" };
         loginBtn.style.display = "inline-flex";
         regBtn.style.display = "inline-flex";
         logoutBtn.style.display = "none";
@@ -533,7 +559,6 @@
       toast("Logged out.");
     };
 
-    // Filters
     document.querySelectorAll(".chip").forEach(chip => {
       chip.addEventListener("click", () => {
         document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
@@ -543,7 +568,6 @@
       });
     });
 
-    // Live Jobs
     onSnapshot(query(collection(db, "services"), orderBy("createdAt", "desc")), (snap) => {
       jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderJobs();
@@ -611,7 +635,6 @@
       }).join("");
     }
 
-    // Open direct private chat on index.html
     window.chatUser = async (otherUid, otherName) => {
       if (!requireLogin()) return;
       if (!otherUid || otherUid === currentUser.uid) return;
@@ -664,7 +687,6 @@
       toast("Marked finished! Waiting for poster to confirm.");
     };
 
-    // Silently deducts 10% platform fee in the background and releases the rest to the worker
     window.confirmAndRelease = async (id) => {
       if (!requireLogin()) return;
       const job = jobs.find(j => j.id === id);
@@ -684,7 +706,6 @@
       toast("Job confirmed! Payout sent to worker.");
     };
 
-    // Modals
     const jobModal = document.getElementById("jobModal");
     const fundModal = document.getElementById("fundModal");
     const withdrawModal = document.getElementById("withdrawModal");
@@ -700,8 +721,8 @@
     };
     document.getElementById("closeWithdrawBtn").onclick = () => withdrawModal.classList.remove("open");
 
-    // Fund Wallet (Test Mode)
     document.getElementById("submitFundBtn").onclick = async () => {
+      if (!requireLogin()) return;
       const amt = parseFloat(document.getElementById("fundAmount").value);
       if (!amt || amt <= 0) return toast("Enter a valid SureCoins amount.");
       await updateDoc(doc(db, "wallets", currentUser.uid), {
@@ -712,8 +733,8 @@
       toast(`Added ${fmtSC(amt)} test funds to your wallet!`);
     };
 
-    // Submit Bank Withdrawal (Min §10)
     document.getElementById("submitWithdrawBtn").onclick = async () => {
+      if (!requireLogin()) return;
       const amt = parseFloat(document.getElementById("wdAmount").value);
       const code = document.getElementById("wdCurrency").value;
       const bank = document.getElementById("wdBank").value.trim();
@@ -746,8 +767,8 @@
       toast(`Withdrawal requested! ${convertedText} (${fmtSC(amt)}).`);
     };
 
-    // Post New Job
     document.getElementById("submitJobBtn").onclick = async () => {
+      if (!requireLogin()) return;
       const title = document.getElementById("jobTitle").value.trim();
       const category = document.getElementById("jobCategory").value;
       const location = document.getElementById("jobLocation").value.trim();
@@ -781,10 +802,5 @@
       toast("Job posted live to Services!");
     };
   </script>
-  <footer style="text-align:center;margin-top:32px;font-size:0.84rem;color:var(--muted);padding:12px 16px;">
-    <a href="privacy.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Privacy Policy</a> •
-    <a href="terms.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Terms of Service</a> •
-    <a href="contact.html" style="color:var(--purple-text);text-decoration:none;margin:0 8px;font-weight:600;">Contact</a>
-  </footer>
 </body>
 </html>
