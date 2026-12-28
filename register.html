@@ -72,7 +72,7 @@
       <a href="index.html"><img src="sureplug-logo.png" alt="SurePlug Logo" /></a>
     </div>
     <h1>Create Your SurePlug Account</h1>
-    <p class="sub">Every email, phone number, and password must be unique.</p>
+    <p class="sub">Every email and phone number must be unique.</p>
     <div class="err" id="authErr"></div>
 
     <form id="registerForm">
@@ -135,7 +135,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, getDocs, getDoc,
+      getFirestore, collection, addDoc, getDocs,
       query, where, doc, setDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -173,12 +173,6 @@
     function showErr(html) {
       errBox.innerHTML = html;
       errBox.style.display = "block";
-    }
-
-    async function sha256(text) {
-      const data = new TextEncoder().encode(text);
-      const buf = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
     function normalizePhone(p) {
@@ -249,14 +243,6 @@
           return showErr("That phone number is already registered to another account.");
         }
 
-        const pwHash = await sha256(password);
-        const pwDoc = await getDoc(doc(db, "password_hashes", pwHash));
-        if (pwDoc.exists()) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = "Create Account";
-          return showErr('That password is already in use by another account. Pick a unique one or generate one at <a href="https://cybershieldcheck.com" target="_blank" rel="noopener">cybershieldcheck.com</a>.');
-        }
-
         let photoURL = "";
         if (photoFile) {
           submitBtn.textContent = "Uploading selfie...";
@@ -268,9 +254,6 @@
         await updateProfile(cred.user, { displayName: name, photoURL: photoURL || null });
         await setDoc(doc(db, "users", cred.user.uid), {
           name, email, phone, photoURL, verified: true, agreedToRule: true, createdAt: serverTimestamp()
-        });
-        await setDoc(doc(db, "password_hashes", pwHash), {
-          uid: cred.user.uid, createdAt: serverTimestamp()
         });
         await addDoc(collection(db, "alerts"), {
           icon: "✅", text: `${name} joined and verified on SurePlug.`, time: "Just now", createdAt: serverTimestamp()
