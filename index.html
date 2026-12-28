@@ -533,6 +533,7 @@
         document.getElementById("chatBox").innerHTML = "";
         document.getElementById("chatHeader").textContent = "🔒 Select a conversation or click 💬 Chat on any seller/business.";
       }
+      renderResults();
     });
 
     document.getElementById("logoutBtn").onclick = async () => {
@@ -582,6 +583,7 @@
               : `<img src="${r.mediaURL}" class="evidence-media" alt="Evidence" />`)
           : "";
         const safeName = (r.name || "Business").replace(/'/g, "");
+        const myVote = currentUser && r.votes ? r.votes[currentUser.uid] : null;
         return `
           <div class="card">
             <div class="result-head">
@@ -592,19 +594,46 @@
             <p style="font-size:0.92rem;">${r.note || ""}</p>
             ${media}
             <div class="result-actions">
-              <button class="btn-ghost" onclick="voteRecord('${r.id}', 'up')">👍 Real (${r.upvotes || 0})</button>
-              <button class="btn-ghost" onclick="voteRecord('${r.id}', 'down')">👎 Suspicious (${r.downvotes || 0})</button>
+              <button class="${myVote === "up" ? "btn-primary" : "btn-ghost"}" onclick="voteRecord('${r.id}', 'up')">👍 Real (${r.upvotes || 0})</button>
+              <button class="${myVote === "down" ? "btn-danger" : "btn-ghost"}" onclick="voteRecord('${r.id}', 'down')">👎 Suspicious (${r.downvotes || 0})</button>
               ${r.uid ? `<button class="btn-outline" onclick="startPrivateChat('${r.uid}', '${safeName}')">💬 Chat</button>` : ""}
             </div>
           </div>`;
       }).join("");
     }
 
+    // One vote per account (can switch between Real and Suspicious)
     window.voteRecord = async (id, type) => {
       if (!requireLogin()) return;
+      const docRef = doc(db, "directory", id);
+      const snap = await getDoc(docRef);
+      if (!snap.exists()) return;
+
+      const data = snap.data();
+      const votes = data.votes || {};
+      const prevVote = votes[currentUser.uid];
       const field = type === "up" ? "upvotes" : "downvotes";
-      await updateDoc(doc(db, "directory", id), { [field]: increment(1) });
-      toast("Vote recorded!");
+
+      if (prevVote === type) {
+        return toast(`You already marked this as ${type === "up" ? "Real" : "Suspicious"}.`);
+      }
+
+      const updates = {
+        [`votes.${currentUser.uid}`]: type,
+        [field]: increment(1)
+      };
+
+      if (prevVote === "up" && type === "down") {
+        updates.upvotes = increment(-1);
+        toast("Changed your vote to Suspicious.");
+      } else if (prevVote === "down" && type === "up") {
+        updates.downvotes = increment(-1);
+        toast("Changed your vote to Real.");
+      } else {
+        toast("Vote recorded!");
+      }
+
+      await updateDoc(docRef, updates);
     };
 
     function renderAlerts() {
@@ -820,7 +849,7 @@
       }
       await addDoc(collection(db, "directory"), {
         name, phone, account, status, note, mediaURL, mediaType,
-        uid: currentUser.uid, upvotes: 0, downvotes: 0, createdAt: serverTimestamp()
+        uid: currentUser.uid, upvotes: 0, downvotes: 0, votes: {}, createdAt: serverTimestamp()
       });
       reportModal.classList.remove("open");
       document.getElementById("repMedia").value = "";
