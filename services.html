@@ -737,13 +737,16 @@
         amount: amountKobo,
         currency: "NGN",
         ref: "SP-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
-        callback: async function(response) {
-          await updateDoc(doc(db, "wallets", currentUser.uid), {
+        callback: function(response) {
+          updateDoc(doc(db, "wallets", currentUser.uid), {
             available: increment(amtSC),
             updatedAt: serverTimestamp()
+          }).then(() => {
+            fundModal.classList.remove("open");
+            toast(`Payment successful! Added ${fmtSC(amtSC)} to your wallet.`);
+          }).catch((err) => {
+            toast("Payment received, but wallet update failed: " + err.message);
           });
-          fundModal.classList.remove("open");
-          toast(`Payment successful! Added ${fmtSC(amtSC)} to your wallet.`);
         },
         onClose: function() {
           toast("Payment cancelled.");
