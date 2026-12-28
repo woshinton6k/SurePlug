@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SurePlug Services — Errands, Gigs &amp; Manual Work</title>
   <link rel="icon" type="image/png" href="sureplug-logo.png" />
+  <script src="https://js.paystack.co/v1/inline.js"></script>
   <style>
     :root {
       --bg: #f3effa;
@@ -300,18 +301,18 @@
     </div>
   </div>
 
-  <!-- FUND WALLET MODAL (TEST MODE) -->
+  <!-- FUND WALLET MODAL (LIVE PAYSTACK) -->
   <div class="modal-bg" id="fundModal">
     <div class="modal">
       <h2>Fund SureCoins Wallet</h2>
-      <p>Test Mode: Add <span class="sc-sym">§</span> instantly to test posting and paying for jobs (<span class="sc-sym">§</span>1 = $1 USD).</p>
+      <p>Pay securely via card, bank transfer, or USSD to fund your <span class="sc-sym">§</span> wallet (<span class="sc-sym">§</span>1 = $1 USD).</p>
       <div class="field">
         <label>Amount (§ SureCoins)</label>
-        <input type="number" id="fundAmount" min="1" step="0.01" value="100" />
+        <input type="number" id="fundAmount" min="1" step="0.01" value="10" />
       </div>
       <div class="modal-actions">
         <button class="btn-outline" id="closeFundBtn">Cancel</button>
-        <button class="btn-primary" id="submitFundBtn">Add SureCoins</button>
+        <button class="btn-primary" id="submitFundBtn">Pay with Paystack</button>
       </div>
     </div>
   </div>
@@ -358,7 +359,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -380,6 +380,7 @@
     const CLOUDINARY_PRESET = "SurePlug";
     const PLATFORM_FEE_RATE = 0.10; // Silent automatic 10% platform deduction
     const MIN_WITHDRAWAL = 10;
+    const PAYSTACK_PUBLIC_KEY = "pk_live_ced54ca04d6119d0c7e5a2293e9e6439ab1c2cef";
 
     const CURRENCY_RATES = {
       USD: { symbol: "$", rate: 1 },
@@ -721,16 +722,34 @@
     };
     document.getElementById("closeWithdrawBtn").onclick = () => withdrawModal.classList.remove("open");
 
-    document.getElementById("submitFundBtn").onclick = async () => {
+    // Live Paystack Checkout for Funding SureCoins
+    document.getElementById("submitFundBtn").onclick = () => {
       if (!requireLogin()) return;
-      const amt = parseFloat(document.getElementById("fundAmount").value);
-      if (!amt || amt <= 0) return toast("Enter a valid SureCoins amount.");
-      await updateDoc(doc(db, "wallets", currentUser.uid), {
-        available: increment(amt),
-        updatedAt: serverTimestamp()
+      const amtSC = parseFloat(document.getElementById("fundAmount").value);
+      if (!amtSC || amtSC <= 0) return toast("Enter a valid SureCoins amount.");
+
+      const amountNGN = Math.round(amtSC * CURRENCY_RATES.NGN.rate);
+      const amountKobo = amountNGN * 100;
+
+      const handler = PaystackPop.setup({
+        key: PAYSTACK_PUBLIC_KEY,
+        email: currentUser.email,
+        amount: amountKobo,
+        currency: "NGN",
+        ref: "SP-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+        callback: async function(response) {
+          await updateDoc(doc(db, "wallets", currentUser.uid), {
+            available: increment(amtSC),
+            updatedAt: serverTimestamp()
+          });
+          fundModal.classList.remove("open");
+          toast(`Payment successful! Added ${fmtSC(amtSC)} to your wallet.`);
+        },
+        onClose: function() {
+          toast("Payment cancelled.");
+        }
       });
-      fundModal.classList.remove("open");
-      toast(`Added ${fmtSC(amt)} test funds to your wallet!`);
+      handler.openIframe();
     };
 
     document.getElementById("submitWithdrawBtn").onclick = async () => {
