@@ -132,7 +132,7 @@
     .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
     .result-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
     .result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
-    .evidence-media { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-top: 10px; }
+    .evidence-media { width: auto; max-width: 240px; max-height: 150px; object-fit: cover; border-radius: 10px; margin-top: 10px; display: block; cursor: pointer; border: 1px solid var(--border); }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
     .product-media {
@@ -580,7 +580,7 @@
         const media = r.mediaURL
           ? (r.mediaType === "video"
               ? `<video controls src="${r.mediaURL}" class="evidence-media"></video>`
-              : `<img src="${r.mediaURL}" class="evidence-media" alt="Evidence" />`)
+              : `<a href="${r.mediaURL}" target="_blank" rel="noopener" title="Click to view full image"><img src="${r.mediaURL}" class="evidence-media" alt="Evidence" /></a>`)
           : "";
         const safeName = (r.name || "Business").replace(/'/g, "");
         const myVote = currentUser && r.votes ? r.votes[currentUser.uid] : null;
