@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SurePlug Services — Errands, Gigs &amp; Manual Work</title>
   <link rel="icon" type="image/png" href="sureplug-logo.png" />
+  <script src="https://checkout.flutterwave.com/v3.js"></script>
   <script src="https://js.paystack.co/v1/inline.js"></script>
   <style>
     :root {
@@ -301,18 +302,33 @@
     </div>
   </div>
 
-  <!-- FUND WALLET MODAL (LIVE PAYSTACK) -->
+  <!-- FUND WALLET MODAL (FLUTTERWAVE GLOBAL + PAYSTACK NGN) -->
   <div class="modal-bg" id="fundModal">
     <div class="modal">
       <h2>Fund SureCoins Wallet</h2>
-      <p>Pay securely via card, bank transfer, or USSD to fund your <span class="sc-sym">§</span> wallet (<span class="sc-sym">§</span>1 = $1 USD).</p>
+      <p>Choose your amount and currency (<span class="sc-sym">§</span>1 = $1 USD). Pay securely from anywhere in the world.</p>
       <div class="field">
         <label>Amount (§ SureCoins)</label>
         <input type="number" id="fundAmount" min="1" step="0.01" value="10" />
       </div>
-      <div class="modal-actions">
+      <div class="field">
+        <label>Pay in Your Currency</label>
+        <select id="fundCurrency">
+          <option value="USD">🇺🇸 US Dollar (USD $)</option>
+          <option value="GBP">🇬🇧 British Pound (GBP £)</option>
+          <option value="EUR">🇪🇺 Euro (EUR €)</option>
+          <option value="CAD">🇨🇦 Canadian Dollar (CAD C$)</option>
+          <option value="NGN" selected>🇳🇬 Nigerian Naira (NGN ₦)</option>
+          <option value="GHS">🇬🇭 Ghanaian Cedi (GHS ₵)</option>
+          <option value="KES">🇰🇪 Kenyan Shilling (KES KSh)</option>
+          <option value="ZAR">🇿🇦 South African Rand (ZAR R)</option>
+        </select>
+        <div class="fee-box" id="fundPreview">You will pay: ₦16,000.00 NGN for §10.00</div>
+      </div>
+      <div style="display:grid;gap:8px;margin-top:14px;">
+        <button class="btn-primary" id="submitFlwBtn" style="padding:12px;">🌍 Pay with Flutterwave (Global)</button>
+        <button class="btn-purple" id="submitFundBtn" style="padding:11px;">Pay with Paystack (NGN)</button>
         <button class="btn-outline" id="closeFundBtn">Cancel</button>
-        <button class="btn-primary" id="submitFundBtn">Pay with Paystack</button>
       </div>
     </div>
   </div>
@@ -333,6 +349,7 @@
           <option value="USD">🇺🇸 US Dollar (USD $)</option>
           <option value="GBP">🇬🇧 British Pound (GBP £)</option>
           <option value="EUR">🇪🇺 Euro (EUR €)</option>
+          <option value="CAD">🇨🇦 Canadian Dollar (CAD C$)</option>
           <option value="GHS">🇬🇭 Ghanaian Cedi (GHS ₵)</option>
           <option value="KES">🇰🇪 Kenyan Shilling (KES KSh)</option>
           <option value="ZAR">🇿🇦 South African Rand (ZAR R)</option>
@@ -380,6 +397,7 @@
     const CLOUDINARY_PRESET = "SurePlug";
     const PLATFORM_FEE_RATE = 0.10; // Silent automatic 10% platform deduction
     const MIN_WITHDRAWAL = 10;
+    const FLUTTERWAVE_PUBLIC_KEY = "FLWPUBK-f8e3eb30676014734ca0667570bc9e1b-X";
     const PAYSTACK_PUBLIC_KEY = "pk_live_ced54ca04d6119d0c7e5a2293e9e6439ab1c2cef";
 
     const CURRENCY_RATES = {
@@ -387,6 +405,7 @@
       NGN: { symbol: "₦", rate: 1600 },
       GBP: { symbol: "£", rate: 0.79 },
       EUR: { symbol: "€", rate: 0.92 },
+      CAD: { symbol: "C$", rate: 1.39 },
       GHS: { symbol: "₵", rate: 15.5 },
       KES: { symbol: "KSh ", rate: 129 },
       ZAR: { symbol: "R", rate: 18.2 }
@@ -473,6 +492,19 @@
         ? `Job budget: ${fmtSC(amt)} ($${amt.toFixed(2)} USD)`
         : "Enter budget for this job or errand (§1 = $1 USD).";
     });
+
+    function updateFundPreview() {
+      const amt = parseFloat(document.getElementById("fundAmount").value) || 0;
+      const code = document.getElementById("fundCurrency").value;
+      const box = document.getElementById("fundPreview");
+      if (amt <= 0) {
+        box.textContent = "Enter amount to see what you will pay.";
+        return;
+      }
+      box.textContent = `You will pay: ${fmtFiat(amt, code)} for ${fmtSC(amt)}`;
+    }
+    document.getElementById("fundAmount").addEventListener("input", updateFundPreview);
+    document.getElementById("fundCurrency").addEventListener("change", updateFundPreview);
 
     function updateWithdrawPreview() {
       const amt = parseFloat(document.getElementById("wdAmount").value) || 0;
@@ -713,7 +745,11 @@
 
     document.getElementById("openJobBtn").onclick = () => { if (requireLogin()) jobModal.classList.add("open"); };
     document.getElementById("closeJobBtn").onclick = () => jobModal.classList.remove("open");
-    document.getElementById("openFundBtn").onclick = () => { if (requireLogin()) fundModal.classList.add("open"); };
+    document.getElementById("openFundBtn").onclick = () => {
+      if (!requireLogin()) return;
+      updateFundPreview();
+      fundModal.classList.add("open");
+    };
     document.getElementById("closeFundBtn").onclick = () => fundModal.classList.remove("open");
     document.getElementById("openWithdrawBtn").onclick = () => {
       if (!requireLogin()) return;
@@ -722,7 +758,57 @@
     };
     document.getElementById("closeWithdrawBtn").onclick = () => withdrawModal.classList.remove("open");
 
-    // Live Paystack Checkout for Funding SureCoins
+    // 1. Live Flutterwave Global Multi-Currency Checkout
+    document.getElementById("submitFlwBtn").onclick = () => {
+      if (!requireLogin()) return;
+      const amtSC = parseFloat(document.getElementById("fundAmount").value);
+      const code = document.getElementById("fundCurrency").value;
+      if (!amtSC || amtSC <= 0) return toast("Enter a valid SureCoins amount.");
+
+      const rate = (CURRENCY_RATES[code] || CURRENCY_RATES.USD).rate;
+      const chargeAmount = Number((amtSC * rate).toFixed(2));
+
+      if (typeof FlutterwaveCheckout !== "function") {
+        return toast("Flutterwave checkout failed to load. Refresh and disable ad blockers.");
+      }
+
+      FlutterwaveCheckout({
+        public_key: FLUTTERWAVE_PUBLIC_KEY,
+        tx_ref: "SP-FLW-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+        amount: chargeAmount,
+        currency: code,
+        payment_options: "card, banktransfer, ussd, mobilemoneyghana, mpesa, applepay",
+        customer: {
+          email: currentUser.email,
+          name: currentUser.displayName || currentUser.email.split("@")[0]
+        },
+        customizations: {
+          title: "SurePlug SureCoins",
+          description: `Fund ${fmtSC(amtSC)} to your SurePlug wallet`,
+          logo: "https://washington6k.github.io/SurePlug/sureplug-logo.png"
+        },
+        callback: function(data) {
+          if (data && (data.status === "successful" || data.status === "completed")) {
+            updateDoc(doc(db, "wallets", currentUser.uid), {
+              available: increment(amtSC),
+              updatedAt: serverTimestamp()
+            }).then(() => {
+              fundModal.classList.remove("open");
+              toast(`Payment successful! Added ${fmtSC(amtSC)} to your wallet.`);
+            }).catch((err) => {
+              toast("Payment received, but wallet update failed: " + err.message);
+            });
+          } else {
+            toast("Payment was not completed.");
+          }
+        },
+        onclose: function() {
+          toast("Payment window closed.");
+        }
+      });
+    };
+
+    // 2. Live Paystack Checkout (NGN Backup)
     document.getElementById("submitFundBtn").onclick = () => {
       if (!requireLogin()) return;
       const amtSC = parseFloat(document.getElementById("fundAmount").value);
