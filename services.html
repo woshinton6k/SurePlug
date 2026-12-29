@@ -314,16 +314,16 @@
       <div class="field">
         <label>Pay in Your Currency</label>
         <select id="fundCurrency">
-          <option value="USD">🇺🇸 US Dollar (USD $)</option>
+          <option value="USD" selected>🇺🇸 US Dollar (USD $)</option>
           <option value="GBP">🇬🇧 British Pound (GBP £)</option>
           <option value="EUR">🇪🇺 Euro (EUR €)</option>
           <option value="CAD">🇨🇦 Canadian Dollar (CAD C$)</option>
-          <option value="NGN" selected>🇳🇬 Nigerian Naira (NGN ₦)</option>
+          <option value="NGN">🇳🇬 Nigerian Naira (NGN ₦)</option>
           <option value="GHS">🇬🇭 Ghanaian Cedi (GHS ₵)</option>
           <option value="KES">🇰🇪 Kenyan Shilling (KES KSh)</option>
           <option value="ZAR">🇿🇦 South African Rand (ZAR R)</option>
         </select>
-        <div class="fee-box" id="fundPreview">You will pay: ₦16,000.00 NGN for §10.00</div>
+        <div class="fee-box" id="fundPreview">You will pay: $10.00 USD for §10.00</div>
       </div>
       <div style="display:grid;gap:8px;margin-top:14px;">
         <button class="btn-primary" id="submitFlwBtn" style="padding:12px;">🌍 Pay with Flutterwave (Global)</button>
@@ -505,6 +505,23 @@
     }
     document.getElementById("fundAmount").addEventListener("input", updateFundPreview);
     document.getElementById("fundCurrency").addEventListener("change", updateFundPreview);
+
+    // Auto-detect visitor currency by timezone (defaults to USD if unknown)
+    function autoDetectCurrency() {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      let code = "USD";
+      if (tz === "Africa/Lagos") code = "NGN";
+      else if (tz === "Europe/London") code = "GBP";
+      else if (tz.startsWith("America/Toronto") || tz.startsWith("America/Vancouver") || tz.startsWith("America/Edmonton") || tz.startsWith("America/Winnipeg") || tz.startsWith("America/Halifax")) code = "CAD";
+      else if (tz.startsWith("Europe/")) code = "EUR";
+      else if (tz === "Africa/Accra") code = "GHS";
+      else if (tz === "Africa/Nairobi") code = "KES";
+      else if (tz === "Africa/Johannesburg") code = "ZAR";
+
+      document.getElementById("fundCurrency").value = code;
+      updateFundPreview();
+    }
+    autoDetectCurrency();
 
     function updateWithdrawPreview() {
       const amt = parseFloat(document.getElementById("wdAmount").value) || 0;
